@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RukoCheck India — Ruko. Check karo. Phir pay karo.</title>
+<meta name="description" content="Free scam checker India: SMS, WhatsApp message, link, QR code, phone number ya UPI ID check karo paisa bhejne se pehle. UPI fraud, KYC scam, digital arrest aur fake APK se bachav, simple Hindi me. Sab check tumhare phone par hi hota hai.">
+<meta name="keywords" content="scam checker india, upi fraud, kyc scam, digital arrest, qr scam, phishing checker, whatsapp scam, cyber fraud, 1930 helpline, online safety hindi">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RukoCheck India — Ruko. Check karo. Phir pay karo.">
+<meta property="og:description" content="Message, link ya QR check karo paisa bhejne se pehle. Free, Hindi me, bina app install kiye.">
+<meta property="og:url" content="https://itspsr.github.io/rukocheck-india/">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://itspsr.github.io/rukocheck-india/">
+<meta name="theme-color" content="#0b5d3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="shield" aria-hidden="true">🛡️</span>
+    <div>
+      <h1>RukoCheck India</h1>
+      <p class="tagline">Ruko. Check karo. Phir pay karo.</p>
+    </div>
+  </div>
+  <label class="senior-toggle">
+    <span>Bada font<br>(Senior mode)</span>
+    <input type="checkbox" id="seniorToggle">
+  </label>
+</header>
+
+<main>
+  <section class="alert-card" aria-label="Aaj ka scam alert">
+    <div>
+      <strong>📢 Aaj ka scam alert</strong>
+      <p id="dailyAlert"></p>
+    </div>
+    <button class="btn small" id="shareAlertBtn" type="button">Share karo</button>
+  </section>
+
+  <section class="card" id="checkerCard">
+    <h2>1️⃣ Message / Link / Number check karo</h2>
+    <p class="hint">SMS ya WhatsApp message, link, phone number ya UPI ID yahan daalo. <strong>OTP, PIN ya password kabhi mat daalo.</strong></p>
+    <textarea id="inputText" rows="4" placeholder="Example: Your account will be blocked today, KYC update karo: sbi-kyc-verify.xyz"></textarea>
+    <div class="row wrap">
+      <button class="btn primary big" id="checkBtn" type="button">🔍 Check karo</button>
+      <button class="btn big" id="voiceBtn" type="button" hidden>🎤 Bol kar batao</button>
+    </div>
+    <div class="row wrap samples">
+      <span class="hint">Try karo:</span>
+      <button class="chip" type="button" data-sample="Your SBI account will be blocked today. Update KYC: sbi-kyc-verify.xyz">KYC wala SMS</button>
+      <button class="chip" type="button" data-sample="Refund paane ke liye QR scan karke PIN daalo">QR refund</button>
+      <button class="chip" type="button" data-sample="Main CBI se hoon, video call par raho, kisi ko mat batao">Digital arrest</button>
+      <button class="chip" type="button" data-sample="Statement ready hai, https://www.sbi.co.in par dekho">Official link</button>
+    </div>
+
+    <div class="grid2">
+      <div class="subcard">
+        <h3>📷 Screenshot check</h3>
+        <p class="hint">Message ka screenshot daalo, text padh kar check hoga. Photo phone se bahar nahi jati.</p>
+        <label class="btn file-btn">Screenshot chuno
+          <input type="file" id="ocrFile" accept="image/*" hidden>
+        </label>
+        <p class="status" id="ocrStatus"></p>
+      </div>
+      <div class="subcard">
+        <h3>🔳 QR check (bina pay kiye)</h3>
+        <p class="hint">QR ki photo daalo — paisa kisko aur kitna jayega, pehle dikhega.</p>
+        <label class="btn file-btn">QR photo chuno
+          <input type="file" id="qrFile" accept="image/*" hidden>
+        </label>
+        <p class="status" id="qrStatus"></p>
+        <div id="qrResult"></div>
+      </div>
+    </div>
+
+    <div id="result" class="result" hidden aria-live="polite"></div>
+    <div class="row wrap" id="resultActions" hidden>
+      <button class="btn" id="speakBtn" type="button">🔊 Suno</button>
+      <button class="btn" id="familyShareBtn" type="button">👨‍👩‍👧 Ghar wale ko bhejo</button>
+      <button class="btn" id="copyResultBtn" type="button">📋 Copy karo</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2️⃣ Call-forwarding / WhatsApp hijack check (30 second)</h2>
+    <div id="hijackQ"></div>
+    <div id="hijackResult"></div>
+    <details>
+      <summary>WhatsApp Linked Devices kaise check karein</summary>
+      <ol>
+        <li>WhatsApp kholo → upar teen dot (⋮) → <strong>Linked devices</strong></li>
+        <li>Wahan koi anjaan computer/browser dikhe to us par tap karke <strong>Log out</strong> karo</li>
+        <li>Phir Settings → Account → <strong>Two-step verification</strong> ON karke PIN lagao</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>3️⃣ Family code word (AI awaaz wale fraud se bachaav)</h2>
+    <p>Aaj kal AI se bete/beti ki awaaz copy karke "paisa bhejo" wala call aata hai. Awaaz par bharosa mat karo — aadat par karo:</p>
+    <ol>
+      <li>Ghar walo ke saath ek <strong>secret shabd</strong> tay karo jo sirf family jaane. (Yahan mat likho — app use store nahi karta.)</li>
+      <li>Paisa/emergency wala call aaye to pehle <strong>code word poochho</strong>.</li>
+      <li>Call kaat kar usi insaan ke <strong>saved number par khud call</strong> karo.</li>
+      <li>"Kisi ko mat batao" bole to samjho scam hai — turant ghar walo ko batao.</li>
+    </ol>
+    <label class="checkline"><input type="checkbox" id="codeWordDone"> Humne family code word tay kar liya hai</label>
+  </section>
+
+  <section class="card">
+    <h2>4️⃣ Phone Suraksha Health Check</h2>
+    <p class="hint">Ek-ek karke ye 6 kaam kar lo. Progress isi phone me save hota hai, koi data bahar nahi jata.</p>
+    <div class="progress"><div id="healthBar"></div></div>
+    <p class="status" id="healthStatus"></p>
+    <div id="healthList"></div>
+  </section>
+
+  <section class="card">
+    <h2>5️⃣ Aadhaar / SIM / Fake loan check</h2>
+    <p class="hint">Yahan Aadhaar ya PAN number <strong>kabhi mat daalo</strong>. Neeche sirf official website ke raaste hain — wahi khud kholo.</p>
+    <ul class="links">
+      <li><strong>Aadhaar biometric lock + kahan use hua:</strong> <a href="https://myaadhaar.uidai.gov.in" target="_blank" rel="noopener">myaadhaar.uidai.gov.in</a> (UIDAI official) — Authentication History me dekho, phir Biometric Lock ON karo.</li>
+      <li><strong>Apne naam par kitne SIM hain:</strong> <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">sancharsaathi.gov.in</a> → "Know Your Mobile Connections". Anjaan SIM dikhe to wahi se report karo.</li>
+      <li><strong>Fake loan check:</strong> har saal har bureau se ek free credit report milta hai — <a href="https://www.cibil.com" target="_blank" rel="noopener">CIBIL</a>, <a href="https://www.experian.in" target="_blank" rel="noopener">Experian</a>, <a href="https://www.equifax.co.in" target="_blank" rel="noopener">Equifax</a>, <a href="https://www.crifhighmark.com" target="_blank" rel="noopener">CRIF High Mark</a>. Anjaan loan/card dikhe to bureau + bank me dispute karo.</li>
+    </ul>
+  </section>
+
+  <section class="card emergency">
+    <h2>🚨 Paisa chala gaya? Turant ye karo</h2>
+    <div class="row wrap">
+      <a class="btn danger big" href="tel:1930">📞 1930 par call karo</a>
+      <a class="btn big" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>
+    </div>
+    <p><strong>1930 vs Chakshu ka farq:</strong> paisa <em>chala gaya</em> ho to <strong>1930 + cybercrime.gov.in</strong> (jitni jaldi, paisa rukne ka chance utna zyada). Paisa <em>nahi</em> gaya, sirf fraud call/message aaya ho to <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">Sanchar Saathi par Chakshu</a> me report karo taaki woh number band ho.</p>
+    <ol>
+      <li><strong>1930 par call</strong> — amount, time, UPI ID/account, transaction ID ready rakho.</li>
+      <li><strong>Bank ko turant batao</strong> (card ke peeche wala number) — account/UPI freeze karwao.</li>
+      <li><strong>Evidence save karo</strong> — chat, SMS, call log, payment screenshot, transaction ID. Kuch delete mat karo.</li>
+      <li>Screen-share app install karwayi thi to use <strong>uninstall</strong> karo, UPI PIN aur bank password badlo.</li>
+      <li><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> par complaint bharo. Neeche ready draft ban jayega.</li>
+    </ol>
+
+    <h3>Complaint draft banao</h3>
+    <p class="hint">Ye sirf draft hai — submit tum khud official site par karoge. OTP/PIN/password yahan bhi mat likho.</p>
+    <div class="form">
+      <label>Kitna paisa gaya (₹) <input id="cAmount" inputmode="numeric" placeholder="5000"></label>
+      <label>Date aur time <input id="cWhen" placeholder="26 Dec 2026, sham 7:30"></label>
+      <label>Kisko gaya (UPI ID / account / number) <input id="cTo" placeholder="fraudster@upi ya 98XXXXXXXX"></label>
+      <label>Transaction ID (UTR) <input id="cTxn" placeholder="Bank app/SMS me milega"></label>
+      <label>Kya hua tha <textarea id="cWhat" rows="3" placeholder="Ek aadmi ne bank se bol kar KYC ke naam par link bheja..."></textarea></label>
+    </div>
+    <div class="row wrap">
+      <button class="btn primary" id="draftBtn" type="button">Draft banao</button>
+      <button class="btn" id="copyDraftBtn" type="button" hidden>📋 Copy</button>
+      <button class="btn" id="downloadDraftBtn" type="button" hidden>⬇️ Download (.txt)</button>
+    </div>
+    <textarea id="draftOut" rows="8" hidden readonly></textarea>
+  </section>
+
+  <section class="card privacy">
+    <h2>🔒 Privacy aur sach</h2>
+    <ul>
+      <li>Sab check <strong>tumhare phone par hi</strong> hota hai. Message, screenshot, QR kahin bheja nahi jata.</li>
+      <li>Ye tool OTP, PIN, password, Aadhaar/PAN <strong>kabhi nahi maangta</strong>. Koi maange to wohi scam hai.</li>
+      <li>Result "risk kam/zyada" batata hai — <strong>100% safe ka certificate nahi</strong> deta, aur kisi insaan ko pakka fraud nahi kehta.</li>
+      <li>Bank ke server par hue attack ko ye tool nahi rok sakta. Ye tumhe fasane wale message/call/link se bachata hai.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>RukoCheck India v0.1.0 • Free hai, hamesha free checker • Shak ho to 1930</p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
