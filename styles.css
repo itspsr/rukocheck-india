@@ -47,7 +47,7 @@ a{color:var(--green);font-weight:600;text-underline-offset:3px}
 a:hover{color:var(--green-dark)}
 :focus-visible{outline:3px solid #2e9e68;outline-offset:2px;border-radius:6px}
 section[id]{scroll-margin-top:92px}
-svg{flex:none}
+svg{width:24px;height:24px;flex:none}
 
 /* ---------- Header ---------- */
 .top{
@@ -450,3 +450,5 @@ body.senior .tagline{font-size:.95rem}
     transition-duration:.01ms !important;
   }
 }
+
+section,.result{scroll-margin-top:96px}
