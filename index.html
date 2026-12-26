@@ -12,10 +12,10 @@
 <meta property="og:url" content="https://itspsr.github.io/rukocheck-india/">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://itspsr.github.io/rukocheck-india/">
-<meta name="theme-color" content="#06281a">
+<meta name="theme-color" content="#141a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=0.3.1">
+<link rel="stylesheet" href="styles.css?v=0.4.0">
 <style>svg{width:24px;height:24px;flex:none}</style>
 <script>try{var t=localStorage.getItem('rukocheck_theme');if(t?JSON.parse(t)==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-pre');}catch(e){}</script>
 </head>
@@ -108,7 +108,9 @@
 
     <nav class="quick-nav" aria-label="Page ke hisse">
       <a href="#checkerCard" data-i18n="navCheck">Check karo</a>
+      <a href="#callcheck" data-i18n="navCall">Call check</a>
       <a href="#practice" data-i18n="navPractice">Practice</a>
+      <a href="#poster" data-i18n="navPoster">Poster</a>
       <a href="#dukaan" data-i18n="navDukaan">Dukaan check</a>
       <a href="#familyScore" data-i18n="navFamily">Family score</a>
       <a href="#hijack" data-i18n="navHijack">Hijack check</a>
@@ -213,7 +215,80 @@
     </div>
   </section>
 
-  <!-- ============ PRACTICE SIMULATOR ============ -->
+<!-- ============ CHECK HISTORY ============ -->
+  <section class="card reveal" id="history">
+    <p class="eyebrow" data-i18n="eyebrowHistory">Check history</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.5 10a8 8 0 1 1-.6 4"/><path d="M12 8v4.5l3 2"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="historyTitle">Pichle check</h2>
+        <p class="hint">Aakhri 20 check sirf is phone me save hote hain — kabhi bheje nahi jate. Kisi par tap karo, dobara check ho jayega.</p>
+      </div>
+    </div>
+    <ul class="hist-list" id="histList"></ul>
+    <div class="row wrap" style="margin-top:14px">
+      <button class="btn" id="histClear" type="button"><span class="btn-label" data-i18n="histClear">History saaf karo</span></button>
+    </div>
+    <p class="status" id="histStatus"></p>
+  </section>
+
+  <!-- ============ LINK UNMASKER ============ -->
+  <section class="card reveal" id="unmask">
+    <p class="eyebrow" data-i18n="eyebrowUnmask">Link unmasker</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="unmaskTitle">Link ka asli chehra dekho</h2>
+        <p class="hint">Link yahan daalo — asli website ka naam, chhupe hue hisse aur redirect sab dikhega. <strong>Link khola nahi jayega</strong>, sirf padha jayega.</p>
+      </div>
+    </div>
+    <div class="form">
+      <label>Link paste karo <input id="unmaskInput" inputmode="url" placeholder="Example: https://sbi.co.in.kyc-verify.xyz/login?next=..."></label>
+    </div>
+    <button class="btn primary big" id="unmaskBtn" type="button"><span class="btn-label" data-i18n="unmaskBtn">Link kholo bina, sach dekho</span></button>
+    <div id="unmaskResult"></div>
+  </section>
+
+  <!-- ============ CALL SCRIPT CHECKER ============ -->
+  <section class="card reveal" id="callcheck">
+    <p class="eyebrow" data-i18n="eyebrowCall">Call script checker</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="callTitle">Call par ye bola gaya?</h2>
+        <p class="hint">Ajeeb call aayi thi ya chal rahi hai? Kaun ban kar bola aur kya-kya bola — tick karo, turant bata dega fraud hai ya nahi aur kya bolna hai.</p>
+      </div>
+    </div>
+    <p><strong>1. Woh khud ko kya bata raha tha?</strong></p>
+    <div class="mode-chips" id="callWho">
+      <button type="button" class="mode-chip selected" data-who="bank">🏦 Bank</button>
+      <button type="button" class="mode-chip" data-who="police">👮 Police / CBI</button>
+      <button type="button" class="mode-chip" data-who="courier">📦 Courier / Customs</button>
+      <button type="button" class="mode-chip" data-who="bijli">💡 Bijli company</button>
+      <button type="button" class="mode-chip" data-who="family">👨‍👩‍👧 Rishtedaar (emergency)</button>
+      <button type="button" class="mode-chip" data-who="care">🎧 Customer care</button>
+    </div>
+    <p><strong>2. Call par kya-kya bola gaya? (sab tick karo)</strong></p>
+    <div class="check-grid" id="callSaid">
+      <label class="checkline compact"><input type="checkbox" data-said="otp"> <span>OTP / PIN / CVV maanga</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="paisa"> <span>Paisa transfer / deposit karne bola</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="screen"> <span>AnyDesk / screen-share app install bola</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="dhamki"> <span>Dhamki di (arrest / account band / connection kaat)</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="secret"> <span>"Kisi ko mat batao" bola</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="link"> <span>Link / APK bheja, kholne ko bola</span></label>
+      <label class="checkline compact"><input type="checkbox" data-said="turant"> <span>"Abhi, turant karo" — jaldi machayi</span></label>
+    </div>
+    <button class="btn primary big" id="callBtn" type="button" style="margin-top:16px"><span class="btn-label" data-i18n="callBtn">Call ka sach batao</span></button>
+    <div id="callResult"></div>
+  </section>
+
+    <!-- ============ PRACTICE SIMULATOR ============ -->
   <section class="card reveal" id="practice">
     <p class="eyebrow" data-i18n="eyebrowPractice">Practice simulator</p>
     <div class="card-head">
@@ -240,7 +315,53 @@
     <div id="quizResult" hidden></div>
   </section>
 
-  <!-- ============ DUKAAN CHECK ============ -->
+<!-- ============ RETURN / LOAN CALCULATOR ============ -->
+  <section class="card reveal" id="calculator">
+    <p class="eyebrow" data-i18n="eyebrowCalc">Red-flag calculator</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="calcTitle">Return / Loan ka asli hisaab</h2>
+        <p class="hint">Waada sunne me chhota lagta hai, saal ka hisaab sach dikhata hai. Aankde daalo — calculator bata dega ye aam hai ya jaal.</p>
+      </div>
+    </div>
+    <div class="mode-chips" id="calcTabs">
+      <button type="button" class="mode-chip selected" data-calc="invest">📈 Investment return</button>
+      <button type="button" class="mode-chip" data-calc="loan">🏦 Loan app</button>
+    </div>
+
+    <div id="calcInvest">
+      <div class="form">
+        <label>Kitna paisa lagane ko bola (₹) <input id="ciAmount" inputmode="numeric" placeholder="10000"></label>
+        <label>Kitna return ka waada hai (%) <input id="ciReturn" inputmode="decimal" placeholder="100 (paisa double = 100%)"></label>
+        <label>Kitne time me (mahine) <input id="ciMonths" inputmode="decimal" placeholder="1"></label>
+      </div>
+      <button class="btn primary big" id="ciBtn" type="button"><span class="btn-label">Saal ka return nikalo</span></button>
+      <div id="ciResult"></div>
+    </div>
+
+    <div id="calcLoan" hidden>
+      <div class="form">
+        <label>Loan kitna bola gaya (₹) <input id="clSanctioned" inputmode="numeric" placeholder="10000"></label>
+        <label>Haath me asal me kitna milega (₹) <input id="clReceived" inputmode="numeric" placeholder="8000"></label>
+        <label>Wapas kul kitna dena hai (₹) <input id="clRepay" inputmode="numeric" placeholder="10000"></label>
+        <label>Kitne din me wapas karna hai <input id="clDays" inputmode="numeric" placeholder="7"></label>
+      </div>
+      <p><strong>App ye permission maangti hai kya?</strong></p>
+      <div class="check-grid" id="loanPerms">
+        <label class="checkline compact"><input type="checkbox" data-perm="contacts"> <span>Contacts (sab number)</span></label>
+        <label class="checkline compact"><input type="checkbox" data-perm="photos"> <span>Photos / gallery</span></label>
+        <label class="checkline compact"><input type="checkbox" data-perm="sms"> <span>SMS padhna</span></label>
+        <label class="checkline compact"><input type="checkbox" data-perm="location"> <span>Location hamesha</span></label>
+      </div>
+      <button class="btn primary big" id="clBtn" type="button" style="margin-top:16px"><span class="btn-label">Asli byaaj nikalo</span></button>
+      <div id="clResult"></div>
+    </div>
+  </section>
+
+    <!-- ============ DUKAAN CHECK ============ -->
   <section class="card reveal" id="dukaan">
     <p class="eyebrow" data-i18n="eyebrowDukaan">Dukaandaar ke liye</p>
     <div class="card-head">
@@ -297,6 +418,50 @@
     </div>
   </section>
 
+<!-- ============ 30-DAY FAMILY CHALLENGE ============ -->
+  <section class="card reveal" id="challenge">
+    <p class="eyebrow" data-i18n="eyebrowChallenge">30-day family challenge</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5l2.5 2.5L16 12"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="challengeTitle">30 din, roz ek chhota suraksha kaam</h2>
+        <p class="hint">Roz 2 minute. 30 din me poori family scam-proof aadat seekh jayegi. Jo ho gaya, tick kar do.</p>
+      </div>
+    </div>
+    <div class="progress"><div id="chalBar"></div></div>
+    <p class="status" id="chalStatus"></p>
+    <div class="challenge-grid" id="chalGrid"></div>
+    <div class="row wrap" style="margin-top:16px">
+      <button class="btn primary" id="chalShare" type="button"><span class="btn-label" data-i18n="chalShare">Progress family ko bhejo</span></button>
+    </div>
+  </section>
+
+  <!-- ============ AWARENESS POSTER ============ -->
+  <section class="card reveal" id="poster">
+    <p class="eyebrow" data-i18n="eyebrowPoster">Awareness poster</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 15l5-5 4 4 3-3 4 4"/><circle cx="9" cy="8" r="1.6"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="posterTitle">Suraksha poster banao, sabko bhejo</h2>
+        <p class="hint">Ek tap me Hindi poster ready — society ke notice board, dukaan, ya family WhatsApp group ke liye. Photo yahi phone me banti hai.</p>
+      </div>
+    </div>
+    <button class="btn primary big" id="posterBtn" type="button"><span class="btn-label" data-i18n="posterBtn">Poster banao</span></button>
+    <div id="posterBox" hidden>
+      <img id="posterImg" class="poster-preview" alt="RukoCheck suraksha poster preview">
+      <div class="row wrap" style="margin-top:14px">
+        <a class="btn primary" id="posterDownload" href="#" download="rukocheck-poster.png"><span class="btn-label">⬇ Poster download karo</span></a>
+        <button class="btn" id="posterShare" type="button"><span class="btn-label">Poster share karo</span></button>
+      </div>
+      <p class="status" id="posterStatus"></p>
+    </div>
+    <canvas id="posterCanvas" width="1080" height="1350" hidden></canvas>
+  </section>
+
   <!-- ============ HOW IT WORKS + FEATURES + PERSONAS ============ -->
   <section class="landing reveal" id="how">
     <p class="eyebrow" data-i18n="eyebrowHow">Kaise kaam karta hai</p>
@@ -314,6 +479,9 @@
       <a class="feature-card" href="#hijack"><span>📞</span><h3>Hijack check</h3><p>Call-forwarding aur WhatsApp hijack ke 5 sawal, 30 second me.</p></a>
       <a class="feature-card" href="#health"><span>❤️</span><h3>Phone health check</h3><p>6 setting jo har phone me ON honi chahiye, progress ke saath.</p></a>
       <a class="feature-card" href="#emergency"><span>🚨</span><h3>Emergency mode</h3><p>1930 one-tap, complaint draft ready — ghabrahat me bhi saaf raasta.</p></a>
+      <a class="feature-card" href="#callcheck"><span>📞</span><h3>Call script checker</h3><p>Ajeeb call par kya bola gaya — tick karo, fraud hai ya nahi turant jaano.</p></a>
+      <a class="feature-card" href="#unmask"><span>🔗</span><h3>Link unmasker</h3><p>Link khole bina asli website ka naam aur chhupe redirect dekho.</p></a>
+      <a class="feature-card" href="#calculator"><span>🧮</span><h3>Return / Loan calculator</h3><p>Waade ka saal-bhar ka asli hisaab — paisa double aur loan app ka sach.</p></a>
     </div>
 
     <p class="eyebrow" style="margin-top:34px" data-i18n="eyebrowWho">Kis ke liye hai</p>
@@ -474,6 +642,10 @@
       <p>Nahi. QR scan + PIN hamesha paisa <strong>bhejne</strong> ke liye hota hai. "Refund/cashback paane ke liye QR scan karo" sabse purana jaal hai. Paisa paane ke liye sirf apni UPI ID dena kaafi hai, PIN kabhi nahi lagta.</p></details>
     <details class="faq-item"><summary>Bank/police wala OTP ya PIN maang sakta hai kya?</summary>
       <p>Kabhi nahi. Koi bhi asli bank, police ya company OTP, PIN, CVV ya password nahi maangti. Jo maange, wohi fraud hai — call kaat do aur official number par khud call karo.</p></details>
+    <details class="faq-item"><summary>Poster kahan lagayein, kisko bhejein?</summary>
+      <p>Poster wala hissa kholo, "Poster banao" dabao — Hindi poster photo ban jayegi. Use society ke notice board ya dukaan par lagao, ya family WhatsApp group me share kar do. Jitne log 5 sunahre niyam padhenge, utne kam log fasenge.</p></details>
+    <details class="faq-item"><summary>Check history kahan save hoti hai? Delete kaise karoon?</summary>
+      <p>History sirf tumhare phone ke browser me rehti hai, kahin bheji nahi jati. "Pichle check" wale hisse me "History saaf karo" dabate hi sab delete ho jata hai. Shared phone hai to check ke baad saaf kar dena achhi aadat hai.</p></details>
     <details class="faq-item"><summary>Ye tool free kyun hai? Aage bhi free rahega?</summary>
       <p>Core checker hamesha free rahega — suraksha paisa dekar kharidne wali cheez nahi honi chahiye. Project open-source hai, code GitHub par khula hai. Aage family/shop ke liye kuch paid suvidha aa sakti hai, lekin check karna kabhi paid nahi hoga.</p></details>
   </section>
@@ -554,7 +726,7 @@
 <footer>
   <div class="footer-grid">
     <div class="footer-col footer-brand-col">
-      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.3.1</span></p>
+      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.4.0</span></p>
       <p>Ruko. Check karo. Phir pay karo.<br>Free hai, core checker hamesha free rahega.</p>
       <p class="footer-made">Made in India, har ghar ki suraksha ke liye 🇮🇳</p>
     </div>
@@ -565,6 +737,11 @@
       <a href="#dukaan">Dukaan check</a>
       <a href="#familyScore">Family Safety Score</a>
       <a href="#alerts">Scam alert library</a>
+      <a href="#callcheck">Call script checker</a>
+      <a href="#unmask">Link unmasker</a>
+      <a href="#calculator">Return / Loan calculator</a>
+      <a href="#challenge">30-day challenge</a>
+      <a href="#poster">Awareness poster</a>
     </div>
     <div class="footer-col">
       <h4>Suraksha</h4>
@@ -596,7 +773,7 @@
   <span>Paisa gaya? <strong>1930</strong> call karo</span>
 </a>
 
-<script src="engine.js?v=0.3.1"></script>
-<script src="app.js?v=0.3.1"></script>
+<script src="engine.js?v=0.4.0"></script>
+<script src="app.js?v=0.4.0"></script>
 </body>
 </html>

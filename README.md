@@ -66,6 +66,38 @@ Naye features (sab local-only, koi backend nahi):
 7. **Meri Report List** — shak wale number/UPI/link note karo (sirf phone me),
    Chakshu reporting ke liye sab copy karo.
 
+## v0.4.0 — Eye-soothing indigo palette + 6 naye tools
+
+Green brand color hata kar soft **indigo/violet + deep navy-slate + warm
+ivory** palette (dark mode: deep navy, periwinkle accent — kam glare, aankhon
+ke liye aaramdayak). Green ab sirf GREEN verdict aur quiz ke sahi jawab me
+hai; laal sirf RED verdict aur 1930 bar me. Manifest theme, icon.svg aur
+saare gradient/shadow naye rang me.
+
+Naye features (sab local-only, koi backend nahi):
+
+1. **Call Script Checker** — kaun ban kar call ki (bank/police/courier/
+   bijli/rishtedaar/customer care) + kya-kya bola gaya (OTP, paisa,
+   screen-share, dhamki, secret, link, jaldi) → fraud score, wajah, steps
+   aur call par bolne wali ek ready line ("Main khud official number par
+   call karunga/karungi") copy button ke saath.
+2. **Return / Loan Red-Flag Calculator** — investment waade ka saalana
+   return (FD ~7% / bazaar ~12% se tulna, paisa-double ka hisaab) aur loan
+   app ka asli saalana byaaj (haath me mila vs wapas, din ke hisaab se) +
+   contacts/photos permission ki chetaavni.
+3. **Check History** — aakhri 20 check sirf phone me, tap karke dobara
+   check, ek tap me poori history saaf.
+4. **Awareness Poster Generator** — 1080×1350 Hindi poster (5 sunahre
+   niyam + 1930 + website) canvas se phone par hi banta hai, PNG download
+   + share. Society/dukana/family group ke liye.
+5. **30-Day Family Challenge** — roz ek chhota suraksha kaam, progress +
+   streak localStorage me, progress share. Family Safety Score ka formula
+   wahi hai, challenge alag dikhta hai.
+6. **Link Unmasker** — link khole bina asli domain bada-bada, subdomain
+   jaal highlight, punycode ka asli roop, shortener/redirect parameter
+   (chhupi dusri website) aur official-domain match. Sirf parsing, link
+   fetch nahi hota.
+
 ## Features
 
 1. **Checker** — rule engine (`engine.js`, browser + Node dono me chalta hai):
@@ -115,7 +147,10 @@ Naye features (sab local-only, koi backend nahi):
 - OTP, PIN, password, card detail, Aadhaar/PAN kabhi nahi maangta; bank login nahi.
 - Phone ke SMS/contacts nahi padhta — sirf jo user daale wahi check hota hai.
 - "100% safe" ka dawa nahi; kisi insaan/number ko pakka fraud declare nahi karta.
-- localStorage me sirf: senior mode, code-word-setup flag, health-check progress.
+- localStorage me sirf: senior/dark mode, language, code-word-setup flag,
+  health-check progress, practice best score, report list, check history
+  (aakhri 20, ek tap me delete), 30-day challenge progress. Kuch bhi server
+  par nahi jata — server hai hi nahi.
 
 ## Known limits (honest)
 

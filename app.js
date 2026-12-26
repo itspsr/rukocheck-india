@@ -1,5 +1,5 @@
 'use strict';
-/* RukoCheck India v0.3.0 — UI logic. All checks run on-device.
+/* RukoCheck India v0.4.0 — UI logic. All checks run on-device.
    OCR (Tesseract.js) and QR decode (jsQR) are lazy-loaded from CDN
    only when the user uploads an image; images never leave the phone. */
 (function () {
@@ -113,7 +113,25 @@
     officialTitle: ['Madad ke asli number aur website', 'Real helpline numbers and websites'],
     faqTitle: ['Aksar puche jaane wale sawal', 'Frequently asked questions'],
     emergencyTitle: ['Paisa chala gaya? Turant ye karo', 'Money gone? Do this immediately'],
-    privacyTitle: ['Privacy aur sach', 'Privacy and the truth']
+    privacyTitle: ['Privacy aur sach', 'Privacy and the truth'],
+    navCall: ['Call check', 'Call check'], navPoster: ['Poster', 'Poster'],
+    eyebrowHistory: ['Check history', 'Check history'],
+    historyTitle: ['Pichle check', 'Recent checks'],
+    histClear: ['History saaf karo', 'Clear history'],
+    eyebrowUnmask: ['Link unmasker', 'Link unmasker'],
+    unmaskTitle: ['Link ka asli chehra dekho', 'See the real face of a link'],
+    unmaskBtn: ['Link kholo bina, sach dekho', 'Reveal without opening'],
+    eyebrowCall: ['Call script checker', 'Call script checker'],
+    callTitle: ['Call par ye bola gaya?', 'Was this said on the call?'],
+    callBtn: ['Call ka sach batao', 'Check this call'],
+    eyebrowCalc: ['Red-flag calculator', 'Red-flag calculator'],
+    calcTitle: ['Return / Loan ka asli hisaab', 'The real maths of return / loan'],
+    eyebrowChallenge: ['30-day family challenge', '30-day family challenge'],
+    challengeTitle: ['30 din, roz ek chhota suraksha kaam', '30 days, one small safety task daily'],
+    chalShare: ['Progress family ko bhejo', 'Send progress to family'],
+    eyebrowPoster: ['Awareness poster', 'Awareness poster'],
+    posterTitle: ['Suraksha poster banao, sabko bhejo', 'Make a safety poster, share it'],
+    posterBtn: ['Poster banao', 'Make poster']
   };
   var lang = load('lang', 'hi');
   function applyLang(l) {
@@ -296,6 +314,7 @@
   function runCheck() {
     lastInput = $('inputText').value;
     lastResult = engine.analyze(lastInput);
+    saveHistory(lastInput, lastResult);
     renderResult(lastResult);
     renderModeChecklist();
     if (lastResult.upi) renderQrPayload(lastResult.upi);
@@ -924,6 +943,720 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
+  /* ---------- Check History (local only, last 20) ---------- */
+  var historyItems = load('history', []);
+  function saveHistory(text, result) {
+    var clean = String(text || '').trim();
+    if (!clean || !result) return;
+    var entry = {
+      t: clean.slice(0, 140),
+      level: result.level,
+      score: result.score,
+      mode: currentMode,
+      when: new Date().toISOString()
+    };
+    if (historyItems.length && historyItems[0].t === entry.t) {
+      historyItems[0] = entry;
+    } else {
+      historyItems.unshift(entry);
+    }
+    historyItems = historyItems.slice(0, 20);
+    store('history', historyItems);
+    renderHistory();
+  }
+  function renderHistory() {
+    var list = $('histList');
+    if (!historyItems.length) {
+      list.innerHTML = '<li class="hint">Abhi koi check nahi hua. Upar pehla message check karo, woh yahan dikhega.</li>';
+      return;
+    }
+    var icons = { red: '🔴', yellow: '🟡', green: '🟢' };
+    list.innerHTML = historyItems.map(function (item, i) {
+      var d = new Date(item.when);
+      var when = isNaN(d) ? '' : d.toLocaleDateString('en-IN') + ' ' +
+        d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      return '<li><button type="button" class="hist-item" data-hist="' + i + '">' +
+        '<span aria-hidden="true">' + (icons[item.level] || '🟡') + '</span>' +
+        '<span class="hist-main"><span class="hist-text">' + esc(item.t) + '</span>' +
+        '<small>' + esc(when) + ' • dobara check karne ke liye tap karo</small></span>' +
+        '<span class="score-pill ' + esc(item.level) + '">' + esc(item.score) + '/100</span>' +
+        '</button></li>';
+    }).join('');
+  }
+  renderHistory();
+  $('histList').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-hist]');
+    if (!btn) return;
+    var item = historyItems[parseInt(btn.getAttribute('data-hist'), 10)];
+    if (!item) return;
+    if (item.mode && MODES[item.mode] && item.mode !== currentMode) {
+      var chip = $('modeChips').querySelector('button[data-mode="' + item.mode + '"]');
+      if (chip) chip.click();
+    }
+    $('inputText').value = item.t;
+    runCheck();
+  });
+  $('histClear').addEventListener('click', function () {
+    historyItems = [];
+    store('history', historyItems);
+    renderHistory();
+    $('histStatus').textContent = '✅ History saaf ho gayi. Is phone me ab purane check nahi bache.';
+  });
+
+  /* ---------- Link Unmasker (parse only, link khola nahi jata) ---------- */
+  var UNMASK_SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rb.gy', 'cutt.ly',
+    'shorturl.at', 'is.gd', 'ow.ly', 'rebrand.ly', 's.id', 'v.gd', 'tiny.cc', 'clck.ru', 'qps.ru'];
+  var UNMASK_BAD_TLDS = ['xyz', 'top', 'click', 'online', 'site', 'live', 'buzz', 'work', 'loan', 'win', 'icu', 'rest', 'quest', 'monster'];
+  var UNMASK_BRANDS = ['sbi', 'hdfc', 'icici', 'axisbank', 'kotak', 'pnb', 'paytm', 'phonepe',
+    'googlepay', 'gpay', 'bhim', 'irctc', 'amazon', 'flipkart', 'uidai', 'aadhaar', 'aadhar',
+    'rbi', 'npci', 'incometax', 'epfo', 'pmkisan', 'parivahan', 'echallan', 'fastag',
+    'jio', 'airtel', 'bsnl', 'cybercrime', 'sancharsaathi'];
+  var UNMASK_REDIRECT_KEYS = ['url', 'redirect', 'redirect_url', 'next', 'return', 'returnurl',
+    'return_url', 'u', 'link', 'target', 'dest', 'destination', 'continue', 'goto'];
+
+  function punycodeDecodeLabel(label) {
+    var input = String(label || '').toLowerCase();
+    if (input.indexOf('xn--') !== 0) return input;
+    input = input.slice(4);
+    var output = [];
+    var base = 36, tmin = 1, tmax = 26, skew = 38, damp = 700;
+    var initialBias = 72, initialN = 128;
+    function adapt(delta, numPoints, firstTime) {
+      delta = firstTime ? Math.floor(delta / damp) : Math.floor(delta / 2);
+      delta += Math.floor(delta / numPoints);
+      var k = 0;
+      while (delta > Math.floor(((base - tmin) * tmax) / 2)) {
+        delta = Math.floor(delta / (base - tmin));
+        k += base;
+      }
+      return k + Math.floor(((base - tmin + 1) * delta) / (delta + skew));
+    }
+    function digitValue(ch) {
+      var code = ch.charCodeAt(0);
+      if (code >= 97 && code <= 122) return code - 97;        // a-z -> 0-25
+      if (code >= 48 && code <= 57) return code - 48 + 26;    // 0-9 -> 26-35
+      return base;
+    }
+    var lastDelim = input.lastIndexOf('-');
+    var basic = lastDelim > 0 ? input.slice(0, lastDelim) : '';
+    for (var b = 0; b < basic.length; b++) output.push(basic.charCodeAt(b));
+    var index = lastDelim > 0 ? lastDelim + 1 : 0;
+    var n = initialN, i = 0, bias = initialBias;
+    while (index < input.length) {
+      var oldi = i, w = 1;
+      for (var k = base; ; k += base) {
+        if (index >= input.length) return label;
+        var digit = digitValue(input.charAt(index++));
+        if (digit >= base) return label;
+        i += digit * w;
+        var t = k <= bias ? tmin : (k >= bias + tmax ? tmax : k - bias);
+        if (digit < t) break;
+        w *= (base - t);
+      }
+      var outLen = output.length + 1;
+      bias = adapt(i - oldi, outLen, oldi === 0);
+      if (Math.floor(i / outLen) > 0x10FFFF - n) return label;
+      n += Math.floor(i / outLen);
+      i = i % outLen;
+      output.splice(i, 0, n);
+      i++;
+    }
+    return output.map(function (cp) { return String.fromCodePoint(cp); }).join('');
+  }
+
+  function registrableDomain(host) {
+    var parts = String(host || '').split('.').filter(Boolean);
+    if (parts.length <= 2) return { reg: host, sub: '' };
+    var twoLevel = ['co.in', 'gov.in', 'nic.in', 'ac.in', 'org.in', 'net.in', 'co.uk', 'com.au', 'co.jp', 'com.br'];
+    var lastTwo = parts.slice(-2).join('.');
+    var take = twoLevel.indexOf(lastTwo) !== -1 ? 3 : 2;
+    return {
+      reg: parts.slice(-take).join('.'),
+      sub: parts.slice(0, parts.length - take).join('.')
+    };
+  }
+
+  function unmaskLink(rawText) {
+    var raw = String(rawText || '').trim();
+    var match = raw.match(/(https?:\/\/[^\s<>"')\]]+|www\.[^\s<>"')\]]+|[a-z0-9][a-z0-9-]*\.[a-z]{2,}(?:\.[a-z]{2,})?(?:\/[^\s<>"')\]]*)?)/i);
+    if (!match) return { error: 'Link samajh nahi aaya. Poora link paste karo, jaise https://example.com/...' };
+    var candidate = match[1].replace(/[.,;:!?]+$/, '');
+    var withScheme = /^https?:\/\//i.test(candidate) ? candidate : 'https://' + candidate;
+    var url;
+    try { url = new URL(withScheme); } catch (e) {
+      return { error: 'Link samajh nahi aaya. Poora link paste karo, jaise https://example.com/...' };
+    }
+    var host = url.hostname.toLowerCase();
+    var isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    var parts = isIp ? { reg: host, sub: '' } : registrableDomain(host);
+    var decodedHost = host.split('.').map(punycodeDecodeLabel).join('.');
+    var hasPunycode = host.indexOf('xn--') !== -1;
+    var official = (engine.OFFICIAL_HOSTS || []).some(function (o) {
+      return host === o || host.endsWith('.' + o);
+    });
+    var warnings = [];
+    var severe = false;
+    if (url.username || url.password) {
+      severe = true;
+      warnings.push('@ wala jaal: link me "@" se pehle wala naam asli website nahi hai. Asli website @ ke baad wali hai — "' + host + '".');
+    }
+    if (isIp) {
+      severe = true;
+      warnings.push('Website ka naam hi nahi, sirf number (IP address) hai. Bank/company aise link nahi bhejti.');
+    }
+    if (hasPunycode) {
+      severe = true;
+      warnings.push('Naam me chhupe hue dusri-bhasha ke akshar hain (punycode). Asli roop: "' + decodedHost + '" — asli brand jaisa dikhane ki chaal ho sakti hai.');
+    }
+    var haystack = (parts.sub + ' ' + url.pathname).toLowerCase().replace(/[^a-z0-9]/g, '');
+    var brandHit = null;
+    for (var bi = 0; bi < UNMASK_BRANDS.length; bi++) {
+      if (haystack.indexOf(UNMASK_BRANDS[bi]) !== -1) { brandHit = UNMASK_BRANDS[bi]; break; }
+    }
+    if (brandHit && !official) {
+      severe = true;
+      warnings.push('Link ke aage wale hisse me "' + brandHit + '" naam hai, lekin asli website "' + parts.reg + '" hai — ye us brand ki official website nahi hai. Yahi sabse bada jaal hai.');
+    }
+    if (UNMASK_SHORTENERS.indexOf(host) !== -1 || UNMASK_SHORTENERS.indexOf(parts.reg) !== -1) {
+      warnings.push('Ye chhota kiya hua (short) link hai — asli website iske peeche chhupi hai. Bina jaane mat kholo, bhejne wale se poochho kahan jayega.');
+    }
+    var tld = host.split('.').pop();
+    if (UNMASK_BAD_TLDS.indexOf(tld) !== -1 && !official) {
+      warnings.push('Website ka aakhri hissa ".' + tld + '" hai — is type ke saste domain fraud me bahut use hote hain.');
+    }
+    if (url.protocol === 'http:') {
+      warnings.push('Link "http" hai, "https" nahi — suraksha taala nahi hai. Yahan koi jaankari mat bharo.');
+    }
+    if (url.port && url.port !== '80' && url.port !== '443') {
+      warnings.push('Link me ajeeb port number (:' + url.port + ') hai — aam website me aisa nahi hota.');
+    }
+    if (parts.sub && parts.sub.split('.').length >= 3 && !official) {
+      warnings.push('Naam ke aage bahut saare hisse lage hain ("' + parts.sub + '") — asli naam sirf aakhri wala "' + parts.reg + '" hai.');
+    }
+    var params = [];
+    var redirectTo = null;
+    url.searchParams.forEach(function (value, key) {
+      params.push({ key: key, value: value });
+      if (UNMASK_REDIRECT_KEYS.indexOf(key.toLowerCase()) !== -1 && /https?:\/\//i.test(value)) {
+        try { redirectTo = new URL(value).hostname; } catch (e) {}
+      }
+    });
+    if (redirectTo) {
+      warnings.push('Link ke andar ek aur website chhupi hai — kholne par ye tumhe "' + redirectTo + '" par bhej sakta hai.');
+    }
+    var level = official && !severe ? 'green' : (severe ? 'red' : 'yellow');
+    return {
+      url: url, host: host, reg: parts.reg, sub: parts.sub, decodedHost: decodedHost,
+      hasPunycode: hasPunycode, official: official, warnings: warnings,
+      params: params, level: level, candidate: candidate
+    };
+  }
+
+  $('unmaskBtn').addEventListener('click', function () {
+    var box = $('unmaskResult');
+    var r = unmaskLink($('unmaskInput').value);
+    if (r.error) {
+      box.innerHTML = '<div class="result yellow show"><h3>🟡 ' + esc(r.error) + '</h3></div>';
+      return;
+    }
+    var title = r.level === 'green' ? '🟢 Ye official website ka link hai'
+      : r.level === 'red' ? '🔴 RUKO — link me jaal dikh raha hai'
+      : '🟡 Dhyaan do — link pakka saaf nahi hai';
+    var domainHtml = r.sub
+      ? '<span class="sub">' + esc(r.sub) + '.</span><span class="reg">' + esc(r.reg) + '</span>'
+      : '<span class="reg">' + esc(r.reg) + '</span>';
+    var html = '<div class="result ' + r.level + ' show"><h3>' + title + '</h3>' +
+      '<p>Asli website ka naam (laal hissa sirf sajawat/jaal hai, asli naam indigo wala):</p>' +
+      '<p class="unmask-domain">' + domainHtml + '</p>' +
+      (r.hasPunycode ? '<p>Aksharon ka asli roop: <strong>' + esc(r.decodedHost) + '</strong></p>' : '') +
+      (r.official ? '<p>✅ Ye naam official website ki list se match karta hai. Phir bhi paisa/OTP wali baat ho to official app khud kholo.</p>' : '');
+    if (r.warnings.length) {
+      html += '<p><strong>Chhupe nishaan:</strong></p><ul class="reason-list">' +
+        r.warnings.map(function (w) {
+          return '<li><span class="r-ico">⚠️</span><span>' + esc(w) + '</span></li>';
+        }).join('') + '</ul>';
+    } else if (!r.official) {
+      html += '<p>Koi bada jaal nahi dikha, lekin ye kisi jaani-pehchani official website ka naam bhi nahi hai. Bhejne wale ko pehchante ho tabhi kholo.</p>';
+    }
+    if (r.params.length) {
+      html += '<p><strong>Link ke andar chhupi jaankari (parameters):</strong></p><ul class="param-list">' +
+        r.params.map(function (p) {
+          return '<li><code>' + esc(p.key) + '</code> = ' + esc(p.value.slice(0, 160)) + '</li>';
+        }).join('') + '</ul>';
+    }
+    html += '<p class="hint">Link khola nahi gaya — sirf padha gaya hai. Koi data kahin nahi gaya.</p>' +
+      '<div class="row wrap" style="margin-top:12px">' +
+      '<button class="btn primary" id="unmaskToChecker" type="button"><span class="btn-label">Scam checker me bhi check karo</span></button>' +
+      '<button class="btn" id="unmaskCopyDomain" type="button"><span class="btn-label">Asli naam copy karo</span></button></div></div>';
+    box.innerHTML = html;
+    box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    $('unmaskToChecker').addEventListener('click', function () {
+      $('inputText').value = r.candidate;
+      runCheck();
+    });
+    $('unmaskCopyDomain').addEventListener('click', function () {
+      copyText(r.reg, $('unmaskCopyDomain'));
+    });
+  });
+
+  /* ---------- Call Script Checker ---------- */
+  var CALL_WHO = {
+    bank: { label: 'Bank', note: 'Asli bank call par OTP/PIN/CVV kabhi nahi maangta, aur paisa dusre account me "safe" rakhne ko kabhi nahi kehta. Shak ho to card ke peeche wale number par khud call karo.' },
+    police: { label: 'Police / CBI', note: '"Digital arrest" 100% jhooth hai. Asli police video call par arrest nahi karti aur phone par paisa maang kar case band nahi karti.' },
+    courier: { label: 'Courier / Customs', note: 'Customs ya courier company phone par paisa maang kar parcel/case nahi chhodti. Parcel ki jaankari sirf official app/website par khud check karo.' },
+    bijli: { label: 'Bijli company', note: 'Bijli company SMS/call se payment link bhej kar turant connection kaatne ki dhamki nahi deti. Bill sirf official app/website me khud khol kar bharo.' },
+    family: { label: 'Rishtedaar (emergency)', note: 'AI se awaaz copy karke "paisa bhejo" wala fraud badh raha hai. Family code word poochho aur usi insaan ke saved number par khud call karke confirm karo.' },
+    care: { label: 'Customer care', note: 'Google se mila customer-care number aksar fake hota hai. Asli number card ke peeche ya official app me hota hai. Screen-share app aur OTP maangna pakka fraud hai.' }
+  };
+  var CALL_SAID = {
+    otp: { pts: 35, text: 'OTP/PIN/CVV maanga — ye akela hi pakka fraud nishaan hai. Koi asli bank/police/company ye kabhi nahi maangti.' },
+    paisa: { pts: 30, text: 'Paisa transfer/deposit karne bola — asli jaanch ya suraksha ke liye paisa bhejne ko kabhi nahi kaha jata.' },
+    screen: { pts: 30, text: 'Screen-share app (AnyDesk jaisi) install karwayi — isse woh tumhara phone aur OTP sab dekh sakta hai.' },
+    secret: { pts: 25, text: '"Kisi ko mat batao" — fraud ki sabse purani chaal, taaki koi tumhe rok na sake.' },
+    dhamki: { pts: 20, text: 'Dhamki di — darr me liya faisla hi fraud ka maksad hai. Asli adhikari dhamki dekar paisa nahi maangta.' },
+    link: { pts: 20, text: 'Link/APK bheja — usse fake website ya jasusi app khul sakti hai. Mat kholo, delete kar do.' },
+    turant: { pts: 15, text: 'Jaldi machayi ("abhi, turant") — sochne ka time cheenna hi jaal hai. Asli kaam 10 minute ruk sakta hai.' }
+  };
+  var callWho = 'bank';
+  $('callWho').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-who]');
+    if (!btn) return;
+    callWho = btn.getAttribute('data-who');
+    $('callWho').querySelectorAll('.mode-chip').forEach(function (b) {
+      b.classList.toggle('selected', b === btn);
+    });
+  });
+  $('callBtn').addEventListener('click', function () {
+    var picked = [];
+    $('callSaid').querySelectorAll('input[data-said]').forEach(function (cb) {
+      if (cb.checked) picked.push(cb.getAttribute('data-said'));
+    });
+    var score = Math.min(100, picked.reduce(function (sum, id) { return sum + CALL_SAID[id].pts; }, 0));
+    var level = score >= 50 ? 'red' : score >= 20 ? 'yellow' : 'green';
+    var title = level === 'red' ? '🔴 RUKO — ye fraud call lagti hai'
+      : level === 'yellow' ? '🟡 Savdhaan — call me fraud ke nishaan hain'
+      : '🟢 Koi bada fraud nishaan nahi mila';
+    var script = 'Main abhi call kaat raha/rahi hoon. Main khud official number par call karke baat karunga/karungi.';
+    var actions = level === 'green'
+      ? ['Phir bhi OTP, PIN ya paisa call par kabhi mat do.',
+         'Kaam ki baat ho to official number par khud call karke confirm kar lo.']
+      : ['Call turant kaat do. Kuch mat batao, kuch install mat karo.',
+         'Family ko batao — chhupana hi fraud ko taakat deta hai.',
+         'OTP/paisa/screen-share ho gaya ho to 1930 par call karo aur bank ko batao.',
+         'Number ko Sanchar Saathi Chakshu par report karo taaki woh band ho.'];
+    var html = '<div class="result ' + level + ' show"><h3>' + title + '</h3>' +
+      '<p class="score">Fraud score: ' + score + '/100 (' + esc(CALL_WHO[callWho].label) + ' ban kar call)</p>' +
+      '<p>' + esc(CALL_WHO[callWho].note) + '</p>';
+    if (picked.length) {
+      html += '<p><strong>Nishaan jo mile:</strong></p><ul class="reason-list">' +
+        picked.map(function (id) {
+          return '<li><span class="r-ico">⚠️</span><span>' + esc(CALL_SAID[id].text) + '</span></li>';
+        }).join('') + '</ul>';
+    }
+    html += '<p><strong>Ab kya karein:</strong></p><ol class="action-list">' +
+      actions.map(function (a) { return '<li><span>' + esc(a) + '</span></li>'; }).join('') + '</ol>' +
+      '<div class="script-box"><small>Call par bas ye bol do</small>"' + esc(script) + '"</div>' +
+      '<div class="row wrap" style="margin-top:13px">' +
+      '<button class="btn primary" id="callScriptCopy" type="button"><span class="btn-label">Ye line copy karo</span></button>' +
+      (level !== 'green' ? '<a class="btn danger" href="tel:1930"><span class="btn-label">📞 1930 call karo</span></a>' : '') +
+      '</div></div>';
+    var box = $('callResult');
+    box.innerHTML = html;
+    box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    $('callScriptCopy').addEventListener('click', function () { copyText(script, $('callScriptCopy')); });
+  });
+
+  /* ---------- Return / Loan Red-Flag Calculator ---------- */
+  function fmtINR(n) {
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+  function fmtPct(n) {
+    if (!isFinite(n)) return 'hazaaron';
+    if (n >= 100) return Math.round(n).toLocaleString('en-IN');
+    return (Math.round(n * 10) / 10).toString();
+  }
+  function annualisedReturnPct(returnPct, months) {
+    return (Math.pow(1 + returnPct / 100, 12 / months) - 1) * 100;
+  }
+  function loanAprPct(received, repay, days) {
+    return ((repay - received) / received) * (365 / days) * 100;
+  }
+  $('calcTabs').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-calc]');
+    if (!btn) return;
+    var tab = btn.getAttribute('data-calc');
+    $('calcTabs').querySelectorAll('.mode-chip').forEach(function (b) {
+      b.classList.toggle('selected', b === btn);
+    });
+    $('calcInvest').hidden = tab !== 'invest';
+    $('calcLoan').hidden = tab !== 'loan';
+  });
+  $('ciBtn').addEventListener('click', function () {
+    var amount = parseFloat($('ciAmount').value);
+    var ret = parseFloat($('ciReturn').value);
+    var months = parseFloat($('ciMonths').value);
+    var box = $('ciResult');
+    if (!(amount > 0) || !(ret >= 0) || !(months > 0)) {
+      box.innerHTML = '<div class="result yellow show"><h3>🟡 Teenon aankde bharo</h3><p>Paisa, return % aur mahine — teeno sahi number me daalo.</p></div>';
+      return;
+    }
+    var annual = annualisedReturnPct(ret, months);
+    var finalAmt = amount * (1 + ret / 100);
+    var level = annual > 20 ? 'red' : annual > 12 ? 'yellow' : 'green';
+    var title = level === 'red' ? '🔴 RUKO — ye waada jaal hai'
+      : level === 'yellow' ? '🟡 Savdhaan — waada aam se bahut zyada hai'
+      : '🟢 Aankda aam dayre me hai';
+    var points = [];
+    if (ret >= 100) {
+      points.push('Paisa double ka matlab hai ' + fmtPct(ret) + '% return sirf ' + months +
+        ' mahine me. Saal ka hisaab lagao to ye ' + fmtPct(annual) + '% saalana banta hai — duniya ki koi asli scheme aisa nahi deti.');
+    }
+    if (level === 'red') {
+      points.push('Bank FD ~7% aur share bazaar lambe samay me ~12% saalana deta hai, woh bhi bina guarantee. ' +
+        fmtPct(annual) + '% saalana ka "guaranteed" waada investment scam ki sabse badi pehchan hai.');
+      points.push('Shuruaat me chhota paisa wapas mil bhi jaye to woh naye logon ke paise se hota hai (Ponzi). Bada paisa lagte hi scheme bhaag jati hai.');
+    } else if (level === 'yellow') {
+      points.push('Ye return FD (~7%) aur bazaar ke aam ~12% se upar hai. Agar "guaranteed/pakka" bola gaya hai to shak pakka karo — asli investment me guarantee nahi hoti.');
+      points.push('Advisor/company SEBI ya RBI me registered hai ya nahi, sachet.rbi.org.in par khud check karo.');
+    } else {
+      points.push('Ye aankda FD/bazaar ke aam dayre me hai. Phir bhi "guaranteed" shabd aaye, paisa personal UPI me maanga jaye, ya jaldi machaye — to ruk jao.');
+      points.push('Paisa hamesha company ke official account me, kagaz/statement ke saath lagao.');
+    }
+    box.innerHTML = '<div class="result ' + level + ' show"><h3>' + title + '</h3>' +
+      '<p class="big-number">' + fmtPct(annual) + '% <small style="font-size:.45em">saalana return ka waada</small></p>' +
+      '<p>' + fmtINR(amount) + ' → ' + fmtINR(finalAmt) + ' (' + months + ' mahine me, munafa ' + fmtINR(finalAmt - amount) + ')</p>' +
+      '<ul class="calc-compare">' +
+      '<li><span>🏦 Bank FD (aam)</span><b>~7% saalana</b></li>' +
+      '<li><span>📈 Share bazaar (lambe samay, bina guarantee)</span><b>~12% saalana</b></li>' +
+      '<li><span>⚠️ Tumse kiya gaya waada</span><b>' + fmtPct(annual) + '% saalana</b></li></ul>' +
+      '<ol class="action-list" style="margin-top:14px">' +
+      points.map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') + '</ol></div>';
+    box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+  });
+  $('clBtn').addEventListener('click', function () {
+    var sanctioned = parseFloat($('clSanctioned').value);
+    var received = parseFloat($('clReceived').value);
+    var repay = parseFloat($('clRepay').value);
+    var days = parseFloat($('clDays').value);
+    var box = $('clResult');
+    if (!(received > 0) || !(repay > 0) || !(days > 0)) {
+      box.innerHTML = '<div class="result yellow show"><h3>🟡 Aankde bharo</h3><p>Haath me milne wala paisa, wapas dene wala paisa aur din — teeno sahi number me daalo.</p></div>';
+      return;
+    }
+    var apr = loanAprPct(received, repay, days);
+    var cost = repay - received;
+    var perDay = cost / days;
+    var perms = [];
+    $('loanPerms').querySelectorAll('input[data-perm]').forEach(function (cb) {
+      if (cb.checked) perms.push(cb.getAttribute('data-perm'));
+    });
+    var level = apr > 50 ? 'red' : apr > 25 ? 'yellow' : 'green';
+    if (perms.length >= 2 && level === 'green') level = 'yellow';
+    var title = level === 'red' ? '🔴 RUKO — ye loan app jaal hai'
+      : level === 'yellow' ? '🟡 Savdhaan — byaaj hadd se zyada hai'
+      : '🟢 Byaaj aam dayre me hai';
+    var points = [];
+    if (sanctioned > 0 && sanctioned > received) {
+      points.push('Loan bola ' + fmtINR(sanctioned) + ', haath me milega ' + fmtINR(received) +
+        ' — ' + fmtINR(sanctioned - received) + ' pehle hi "fee" me kat gaya. Asli bank aise chhup kar nahi kaat-ta.');
+    }
+    if (level === 'red') {
+      points.push('Asli bank/personal loan ~10–24% saalana hota hai, credit card bhi ~36–42%. ' + fmtPct(apr) +
+        '% saalana matlab har din ' + fmtINR(perDay) + ' ka bojh — ye madad nahi, jaal hai.');
+    } else if (level === 'yellow') {
+      points.push('Ye byaaj aam personal loan (~10–24% saalana) se upar hai. Kul wapas ' + fmtINR(repay) +
+        ' dena hoga, matlab ' + fmtINR(cost) + ' sirf ' + days + ' din ke liye.');
+    } else {
+      points.push('Byaaj aam dayre me hai. Phir bhi company RBI-registered hai ya nahi, sachet.rbi.org.in par khud check karo.');
+    }
+    if (perms.indexOf('contacts') !== -1 || perms.indexOf('photos') !== -1) {
+      points.push('⚠️ Contacts/photos ki permission sabse khatarnak hai — fake loan app inhi se dhamki aur blackmail karti hai, rishtedaaron ko call karke badnaam karti hai. Aisi app install hi mat karo.');
+    } else if (perms.length) {
+      points.push('⚠️ Loan app ko SMS/location jaisi permission ki koi zaroorat nahi hoti. Permission maangna hi shak ki baat hai.');
+    }
+    points.push('Message se aayi APK kabhi install mat karo. Loan chahiye to bank/NBFC ki official app ya branch se lo.');
+    box.innerHTML = '<div class="result ' + level + ' show"><h3>' + title + '</h3>' +
+      '<p class="big-number">' + fmtPct(apr) + '% <small style="font-size:.45em">saalana byaaj (asli hisaab)</small></p>' +
+      '<p>Haath me ' + fmtINR(received) + ', wapas ' + fmtINR(repay) + ' — ' + days + ' din me ' +
+      fmtINR(cost) + ' zyada (roz ' + fmtINR(perDay) + ')</p>' +
+      '<ul class="calc-compare">' +
+      '<li><span>🏦 Bank / personal loan (aam)</span><b>~10–24% saalana</b></li>' +
+      '<li><span>💳 Credit card (sabse mehenga aam)</span><b>~36–42% saalana</b></li>' +
+      '<li><span>⚠️ Is loan ka asli byaaj</span><b>' + fmtPct(apr) + '% saalana</b></li></ul>' +
+      '<ol class="action-list" style="margin-top:14px">' +
+      points.map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') + '</ol></div>';
+    box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+  });
+
+  /* ---------- 30-Day Family Challenge ---------- */
+  var CHALLENGE_TASKS = [
+    'Family code word tay karo aur sabko batao',
+    'WhatsApp two-step PIN ON karo (sabke phone me)',
+    '1930 number phone me save karo, fridge par likho',
+    'Gmail 2-Step Verification ON karo',
+    'Screen lock (PIN/fingerprint) har phone me lagao',
+    'UPI daily limit kam karo',
+    'WhatsApp Linked Devices check karo',
+    'Ek scam practice scene family ke saath khelo',
+    'Anjaan apps delete karo, Accessibility permission dekho',
+    'SIM lock ON karo',
+    'Bank ka asli number card ke peeche se save karo',
+    'Aadhaar biometric lock ON karo (myaadhaar.uidai.gov.in)',
+    'Apne naam ke SIM check karo (sancharsaathi.gov.in)',
+    'Family ko QR-refund jaal samjhao',
+    'Phone ke saare password ek jagah surakshit likho (ghar par)',
+    'Credit report free me check karo (fake loan ke liye)',
+    'Mummy-papa ko Bada font (Aa) mode sikhao',
+    'Daily scam alert family group me bhejo',
+    'Dukaan/ghar par suraksha poster lagao',
+    'Call-forwarding band hai ya nahi, ##21# se pakka karo',
+    'Ek purana shak wala message RukoCheck me check karo',
+    'Baccho ko game/task-earning scam samjhao',
+    'Bank app ke alawa koi finance app hai to uski permission dekho',
+    'Email me aaye anjaan link ko unmasker se check karo',
+    'Family Safety Score check karo, kam wala hissa pura karo',
+    'Rishtedaar ki awaaz wale fraud par code-word practice karo',
+    'Loan/investment ka koi waada calculator se test karo',
+    'Shak wale number Chakshu par report karo',
+    'Sabke phone update (software) check karo',
+    'Poori family ke saath 10-scene practice quiz khelo 🏆'
+  ];
+  var challengeState = load('challenge', { done: {}, dates: {} });
+  if (!challengeState.done) challengeState = { done: {}, dates: {} };
+  function challengeDoneCount() {
+    return CHALLENGE_TASKS.filter(function (_, i) { return challengeState.done[i]; }).length;
+  }
+  function challengeStreak() {
+    var days = {};
+    Object.keys(challengeState.dates || {}).forEach(function (k) {
+      days[challengeState.dates[k]] = true;
+    });
+    var streak = 0;
+    var cursor = new Date();
+    function key(d) { return d.toISOString().slice(0, 10); }
+    if (!days[key(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    while (days[key(cursor)]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+  function renderChallenge() {
+    $('chalGrid').innerHTML = CHALLENGE_TASKS.map(function (task, i) {
+      var done = !!challengeState.done[i];
+      return '<label class="chal-item' + (done ? ' done' : '') + '">' +
+        '<input type="checkbox" data-chal="' + i + '"' + (done ? ' checked' : '') + '>' +
+        '<span class="day">Din ' + (i + 1) + '</span>' +
+        '<span class="chal-text">' + esc(task) + '</span></label>';
+    }).join('');
+    var doneCount = challengeDoneCount();
+    $('chalBar').style.width = Math.round(doneCount / CHALLENGE_TASKS.length * 100) + '%';
+    var streak = challengeStreak();
+    $('chalStatus').textContent = doneCount === CHALLENGE_TASKS.length
+      ? '🏆 30/30 ho gaya! Poori family ab scam ke jaal pehchanti hai.'
+      : doneCount + '/30 din ho gaya' + (streak > 1 ? ' • 🔥 ' + streak + ' din ki streak' : '') +
+        '. Aaj ka ek kaam chun kar tick kar do.';
+  }
+  renderChallenge();
+  $('chalGrid').addEventListener('change', function (ev) {
+    var cb = ev.target.closest('input[data-chal]');
+    if (!cb) return;
+    var idx = cb.getAttribute('data-chal');
+    if (cb.checked) {
+      challengeState.done[idx] = true;
+      challengeState.dates[idx] = new Date().toISOString().slice(0, 10);
+    } else {
+      delete challengeState.done[idx];
+      delete challengeState.dates[idx];
+    }
+    store('challenge', challengeState);
+    renderChallenge();
+  });
+  $('chalShare').addEventListener('click', function () {
+    var doneCount = challengeDoneCount();
+    shareText('🛡️ Hamara 30-Day Family Safety Challenge: ' + doneCount + '/30 din ho gaya!\n' +
+      'Roz ek chhota suraksha kaam — tum bhi shuru karo: https://itspsr.github.io/rukocheck-india/#challenge\n' +
+      'Ruko. Check karo. Phir pay karo.');
+  });
+
+  /* ---------- Awareness Poster Generator (canvas, on-device) ---------- */
+  var POSTER_RULES = [
+    'OTP / PIN किसी को मत दो — बैंक भी नहीं मांगता',
+    'QR scan + PIN = पैसा जाता है, आता नहीं',
+    '"किसी को मत बताओ" बोले तो समझो स्कैम है',
+    'लिंक से नहीं — official app खुद खोलो',
+    'पैसा गया तो तुरंत 1930 पर कॉल करो'
+  ];
+  function posterRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+  function posterWrap(ctx, text, maxWidth) {
+    var words = String(text).split(' ');
+    var lines = [];
+    var line = '';
+    words.forEach(function (word) {
+      var trial = line ? line + ' ' + word : word;
+      if (ctx.measureText(trial).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = trial;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function drawPoster() {
+    var canvas = $('posterCanvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var font = function (weight, size) {
+      return weight + ' ' + size + 'px system-ui, "Noto Sans Devanagari", "Segoe UI", Roboto, sans-serif';
+    };
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#2a3160');
+    bg.addColorStop(0.45, '#1e2440');
+    bg.addColorStop(1, '#10141f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    function glow(x, y, r, color) {
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    glow(920, 120, 460, 'rgba(129,140,248,0.42)');
+    glow(90, 1240, 420, 'rgba(125,211,252,0.26)');
+    // Shield
+    var cx = W / 2, top = 84, sw = 168, sh = 196;
+    function shieldPath(scale) {
+      var w = sw * scale, h = sh * scale, x = cx - w / 2, y = top + (sh - h) / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, y);
+      ctx.lineTo(x + w, y + h * 0.16);
+      ctx.lineTo(x + w, y + h * 0.48);
+      ctx.bezierCurveTo(x + w, y + h * 0.78, cx + w * 0.28, y + h * 0.94, cx, y + h);
+      ctx.bezierCurveTo(cx - w * 0.28, y + h * 0.94, x, y + h * 0.78, x, y + h * 0.48);
+      ctx.lineTo(x, y + h * 0.16);
+      ctx.closePath();
+    }
+    shieldPath(1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    shieldPath(0.8);
+    ctx.fillStyle = '#e9eafd';
+    ctx.fill();
+    ctx.strokeStyle = '#4b4bc4';
+    ctx.lineWidth = 17;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 44, top + 104);
+    ctx.lineTo(cx - 13, top + 136);
+    ctx.lineTo(cx + 50, top + 66);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font('800', 58);
+    ctx.fillText('RukoCheck India', cx, 356);
+    ctx.font = font('850', 94);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('रुको। चेक करो।', cx, 478);
+    ctx.fillStyle = '#a5b4fc';
+    ctx.fillText('फिर पेमेंट करो।', cx, 592);
+    ctx.font = font('600', 40);
+    ctx.fillStyle = '#c9cdf2';
+    ctx.fillText('Ruko. Check karo. Phir pay karo.', cx, 656);
+    // Rules card
+    var cardX = 70, cardY = 700, cardW = W - 140, cardH = 452;
+    posterRoundRect(ctx, cardX, cardY, cardW, cardH, 36);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(165,180,252,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    var ruleY = cardY + 66;
+    POSTER_RULES.forEach(function (rule, i) {
+      ctx.font = font('700', 41);
+      var lines = posterWrap(ctx, rule, cardW - 190);
+      ctx.beginPath();
+      ctx.arc(cardX + 62, ruleY - 14, 27, 0, Math.PI * 2);
+      var numGrad = ctx.createLinearGradient(cardX + 35, ruleY - 41, cardX + 89, ruleY + 13);
+      numGrad.addColorStop(0, '#6366f1');
+      numGrad.addColorStop(1, '#4b4bc4');
+      ctx.fillStyle = numGrad;
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = font('850', 34);
+      ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), cardX + 62, ruleY - 2);
+      ctx.textAlign = 'left';
+      ctx.font = font('700', 41);
+      ctx.fillStyle = '#ffffff';
+      lines.forEach(function (line, li) {
+        ctx.fillText(line, cardX + 118, ruleY + li * 50);
+      });
+      ruleY += Math.max(1, lines.length) * 50 + 34;
+    });
+    ctx.textAlign = 'center';
+    ctx.font = font('800', 46);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('itspsr.github.io/rukocheck-india', cx, 1242);
+    ctx.font = font('600', 37);
+    ctx.fillStyle = '#b6bbdd';
+    ctx.fillText('मुफ़्त • हिंदी में • बिना app install किए', cx, 1302);
+    return canvas;
+  }
+  $('posterBtn').addEventListener('click', function () {
+    try {
+      var canvas = drawPoster();
+      var dataUrl = canvas.toDataURL('image/png');
+      $('posterImg').src = dataUrl;
+      $('posterDownload').href = dataUrl;
+      $('posterBox').hidden = false;
+      $('posterStatus').textContent = '✅ Poster ready hai. Download karo ya seedha share kar do.';
+      $('posterBox').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    } catch (e) {
+      $('posterStatus').textContent = 'Poster nahi ban paya. Page refresh karke phir try karo.';
+      $('posterBox').hidden = false;
+    }
+  });
+  $('posterShare').addEventListener('click', function () {
+    var canvas = $('posterCanvas');
+    function fallback() {
+      shareText('🛡️ Ruko. Check karo. Phir pay karo.\n' +
+        'OTP/PIN kisi ko mat do, QR scan se paisa jata hai, paisa gaya to 1930.\n' +
+        'Free scam checker: https://itspsr.github.io/rukocheck-india/');
+      $('posterStatus').textContent = 'Photo share nahi ho payi, isliye text bhej diya. Poster download karke bhi bhej sakte ho.';
+    }
+    try {
+      if (!canvas.toBlob || !navigator.share) { fallback(); return; }
+      canvas.toBlob(function (blob) {
+        try {
+          var file = new File([blob], 'rukocheck-poster.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: '🛡️ Ruko. Check karo. Phir pay karo. — itspsr.github.io/rukocheck-india' })
+              .catch(function () {});
+          } else { fallback(); }
+        } catch (e) { fallback(); }
+      }, 'image/png');
+    } catch (e) { fallback(); }
   });
 
   /* ---------- PWA service worker (http/https only) ---------- */
