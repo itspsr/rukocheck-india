@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#141a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=0.4.0">
+<link rel="stylesheet" href="styles.css?v=0.5.0">
 <style>svg{width:24px;height:24px;flex:none}</style>
 <script>try{var t=localStorage.getItem('rukocheck_theme');if(t?JSON.parse(t)==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-pre');}catch(e){}</script>
 </head>
@@ -32,6 +32,7 @@
         <p class="tagline">Ruko. Check karo. Phir pay karo.</p>
       </div>
     </div>
+    <span class="pro-badge" id="proBadge" hidden>★ PRO</span>
     <div class="header-controls">
       <button class="ctl-btn" id="langToggle" type="button" aria-label="Language badlo / Change language">EN</button>
       <button class="ctl-btn" id="darkToggle" type="button" aria-label="Dark mode on/off">
@@ -69,7 +70,7 @@
           </a>
         </div>
         <ul class="trust-chips">
-          <li data-i18n="trust1">100% free</li>
+          <li data-i18n="trust1">Core hamesha free</li>
           <li data-i18n="trust2">Check phone par hi hota hai</li>
           <li data-i18n="trust3">OTP kabhi nahi maangta</li>
         </ul>
@@ -115,6 +116,7 @@
       <a href="#familyScore" data-i18n="navFamily">Family score</a>
       <a href="#hijack" data-i18n="navHijack">Hijack check</a>
       <a href="#health" data-i18n="navHealth">Health check</a>
+      <a href="#pricing" class="quick-nav-pro" data-i18n="navPro">★ Pro ₹99</a>
       <a href="#emergency" class="quick-nav-danger" data-i18n="navEmergency">Emergency</a>
     </nav>
   </section>
@@ -224,12 +226,14 @@
       </span>
       <div>
         <h2 data-i18n="historyTitle">Pichle check</h2>
-        <p class="hint">Aakhri 20 check sirf is phone me save hote hain — kabhi bheje nahi jate. Kisi par tap karo, dobara check ho jayega.</p>
+        <p class="hint" id="histHint">Aakhri 20 check sirf is phone me save hote hain — kabhi bheje nahi jate. Kisi par tap karo, dobara check ho jayega. <strong>Pro me unlimited history + report export.</strong></p>
       </div>
     </div>
     <ul class="hist-list" id="histList"></ul>
     <div class="row wrap" style="margin-top:14px">
       <button class="btn" id="histClear" type="button"><span class="btn-label" data-i18n="histClear">History saaf karo</span></button>
+      <button class="btn pro-btn" id="histExportTxt" type="button"><span class="btn-label">★ Report download (.txt)</span></button>
+      <button class="btn pro-btn" id="histExportPrint" type="button"><span class="btn-label">★ Report print / PDF</span></button>
     </div>
     <p class="status" id="histStatus"></p>
   </section>
@@ -385,6 +389,22 @@
     </div>
     <button class="btn primary big" id="dkBtn" type="button"><span class="btn-label" data-i18n="dkBtn">Payment check karo</span></button>
     <div id="dkResult"></div>
+    <div class="pro-gate" data-pro-gate>
+      <h3 style="margin-top:20px">★ Dukaan Log <span class="pro-tag">PRO</span></h3>
+      <p class="hint">Har check ka record rakho — kitne shak wale case aaye, kitni rakam bachi. Sirf is phone me.</p>
+      <div class="pro-gate-body">
+        <div class="form">
+          <label>Note (customer / saaman) <input id="dkNote" placeholder="Jaise: 2 baje wala customer, ₹500 ka saaman"></label>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary" id="dkLogSave" type="button"><span class="btn-label">Upar wala verdict log me save karo</span></button>
+          <button class="btn" id="dkLogExport" type="button"><span class="btn-label">Log download (.txt)</span></button>
+        </div>
+        <p class="status" id="dkLogTotal"></p>
+        <ul class="rep-list" id="dkLogList"></ul>
+      </div>
+      <div class="pro-lock"><span>🔒</span><p>Dukaan Log <strong>Pro</strong> me khulega</p><a class="btn primary small" href="#pricing">Pro dekho — ₹99/month</a></div>
+    </div>
     <p class="hint" style="margin-top:12px">Sach ye hai: <strong>screenshot saboot nahi hai</strong> — fake payment app se bilkul asli jaisa screenshot ban jata hai. Apne UPI app/bank me paisa dikhna hi final saboot hai.</p>
   </section>
 
@@ -415,6 +435,42 @@
           <button class="btn" id="famCopy" type="button"><span class="btn-label">Copy</span></button>
         </div>
       </div>
+    </div>
+  </section>
+
+<!-- ============ FAMILY DASHBOARD (PRO) ============ -->
+  <section class="card reveal" id="familyDash">
+    <p class="eyebrow" data-i18n="eyebrowFamDash">Family dashboard ★ Pro</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="famDashTitle">Poori family, ek dashboard</h2>
+        <p class="hint">6 tak family member jodo — har ek ka health check, code word aur practice score alag-alag, aur sabka mila hua family score. Sab sirf is phone me.</p>
+      </div>
+    </div>
+    <div class="pro-gate" data-pro-gate>
+      <div class="pro-gate-body">
+        <div class="form fam-add-form">
+          <label>Naam <input id="famName" placeholder="Jaise: Mummy"></label>
+          <label>Rishta
+            <select id="famRelation">
+              <option>Mummy</option><option>Papa</option><option>Patni</option><option>Pati</option>
+              <option>Bhai</option><option>Behen</option><option>Beta</option><option>Beti</option>
+              <option>Dada-Dadi</option><option>Nana-Nani</option><option>Dost</option><option>Main khud</option><option>Anya</option>
+            </select></label>
+        </div>
+        <button class="btn primary" id="famAdd" type="button"><span class="btn-label">+ Member jodo (6 tak)</span></button>
+        <p class="status" id="famDashStatus"></p>
+        <p class="fam-combined" id="famCombined"></p>
+        <div id="famMembers"></div>
+        <div class="row wrap" style="margin-top:14px">
+          <button class="btn primary" id="famReportShare" type="button"><span class="btn-label">Family report bhejo</span></button>
+          <button class="btn" id="famReportCopy" type="button"><span class="btn-label">Report copy</span></button>
+        </div>
+      </div>
+      <div class="pro-lock"><span>🔒</span><p>Family Dashboard <strong>Pro</strong> me khulega</p><a class="btn primary small" href="#pricing">Pro dekho — ₹99/month</a></div>
     </div>
   </section>
 
@@ -450,7 +506,23 @@
         <p class="hint">Ek tap me Hindi poster ready — society ke notice board, dukaan, ya family WhatsApp group ke liye. Photo yahi phone me banti hai.</p>
       </div>
     </div>
+    <div class="mode-chips" id="posterDesigns" aria-label="Poster design">
+      <button type="button" class="mode-chip selected" data-design="classic">🏠 Classic (free)</button>
+      <button type="button" class="mode-chip" data-design="dukaan">🏪 Dukaan ★</button>
+      <button type="button" class="mode-chip" data-design="society">🏢 Society ★</button>
+      <button type="button" class="mode-chip" data-design="school">🎓 School ★</button>
+    </div>
+    <div class="pro-gate" data-pro-gate>
+      <div class="pro-gate-body">
+        <div class="form">
+          <label>Poster par apna / dukaan ka naam ★ <input id="posterName" placeholder="Jaise: Sharma General Store"></label>
+          <label>Mobile number (chaaho to) ★ <input id="posterMobile" inputmode="tel" placeholder="98XXXXXXXX"></label>
+        </div>
+      </div>
+      <div class="pro-lock pro-lock-inline"><span>🔒</span><p>3 extra design + apna naam/number poster par — <strong>Pro</strong> me</p><a class="btn primary small" href="#pricing">Pro dekho</a></div>
+    </div>
     <button class="btn primary big" id="posterBtn" type="button"><span class="btn-label" data-i18n="posterBtn">Poster banao</span></button>
+    <p class="status" id="posterLockStatus"></p>
     <div id="posterBox" hidden>
       <img id="posterImg" class="poster-preview" alt="RukoCheck suraksha poster preview">
       <div class="row wrap" style="margin-top:14px">
@@ -581,7 +653,7 @@
       </span>
       <div>
         <h2 data-i18n="alertsTitle">Saare scam alert, ek jagah</h2>
-        <p class="hint">16 roz-wale alert. Jo kaam ka lage, family group me share kar do.</p>
+        <p class="hint" id="alertsHint">16 alert sabke liye free + 30 extra alert Pro pack me. Jo kaam ka lage, family group me share kar do.</p>
       </div>
     </div>
     <input id="alertSearch" type="search" placeholder="Alert dhundho… jaise QR, OTP, naukri" aria-label="Alert dhundho">
@@ -628,6 +700,63 @@
     </div>
   </section>
 
+  <!-- ============ PRICING / PRO ============ -->
+  <section class="landing reveal" id="pricing">
+    <p class="eyebrow" data-i18n="eyebrowPricing">RukoCheck Pro</p>
+    <h2 class="landing-title" data-i18n="pricingTitle">Suraksha sabke liye free hai.<br>Pro family ke liye extra suvidha hai.</h2>
+    <p class="hint" style="margin-bottom:18px">Checker, QR/screenshot check, call checker, practice, roz ka alert, health check, code word aur <strong>emergency 1930 — ye sab hamesha 100% free</strong> rahega. Pro sirf family/dukaan ki extra suvidha ke liye hai, suraksha kabhi lock nahi hogi.</p>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <h3 data-i18n="freeTitle">Free — hamesha</h3>
+        <p class="price-num">₹0</p>
+        <ul class="price-list">
+          <li>✅ Scam checker (message/link/number/UPI)</li>
+          <li>✅ Screenshot + QR check (bina pay kiye)</li>
+          <li>✅ Call script checker + link unmasker</li>
+          <li>✅ Practice quiz, roz ka alert, 16 alert library</li>
+          <li>✅ Dukaan fake-payment check</li>
+          <li>✅ Health check, code word, family score</li>
+          <li>✅ Emergency 1930 + complaint draft</li>
+          <li>✅ Check history — aakhri 20</li>
+          <li>✅ Classic awareness poster</li>
+        </ul>
+        <a class="btn big" href="#checkerCard" style="width:100%"><span class="btn-label">Free me check karo</span></a>
+      </div>
+      <div class="price-card pro-card">
+        <span class="pro-ribbon">★ PRO</span>
+        <h3 data-i18n="proTitle">Pro — poori family ke liye</h3>
+        <p class="price-num">₹99<small>/month</small></p>
+        <p class="price-sub">₹99/month • kabhi bhi cancel • UPI/card • license key email par</p>
+        <ul class="price-list">
+          <li>⭐ <strong>Family Dashboard</strong> — 6 member, har ek ka score</li>
+          <li>⭐ <strong>Unlimited history</strong> + report download/print</li>
+          <li>⭐ <strong>Poster Studio</strong> — dukaan/society/school design + apna naam/number</li>
+          <li>⭐ <strong>30 extra scam alert</strong> pack</li>
+          <li>⭐ <strong>Dukaan Log</strong> — shak wale case ka record + export</li>
+          <li>⭐ <strong>Complaint PDF pack</strong> — draft + evidence checklist</li>
+          <li>⭐ 5 device tak (poori family)</li>
+          <li>✅ Free wala sab kuch, hamesha</li>
+        </ul>
+        <button class="btn big pro-buy" id="proCheckoutBtn" type="button"><span class="btn-label" data-i18n="proBuy">Pro lo — ₹99/month</span></button>
+        <p class="price-note" id="proCheckoutNote">Payment Dodo Payments se surakshit hota hai. Website verification complete hote hi checkout live hoga.</p>
+      </div>
+    </div>
+
+    <div class="card license-card" id="licenseCard">
+      <h3 data-i18n="activateTitle">License key hai? Yahan activate karo</h3>
+      <p class="hint" id="proStatus">Tum abhi <strong>Free</strong> plan par ho. Pro lene par license key email par milegi — yahan daalte hi is device par Pro khul jayega.</p>
+      <div class="form">
+        <label>License key <input id="licenseKey" placeholder="Email me aayi license key yahan paste karo" autocomplete="off"></label>
+      </div>
+      <div class="row wrap">
+        <button class="btn primary" id="activateLicense" type="button"><span class="btn-label" data-i18n="activateBtn">Pro activate karo</span></button>
+        <button class="btn" id="deactivateLicense" type="button" hidden><span class="btn-label">Is device se hatao</span></button>
+      </div>
+      <p class="status" id="licenseStatus" aria-live="polite"></p>
+      <p class="hint">Card/payment ki jaankari ye website kabhi nahi dekhti — payment Dodo Payments ke surakshit page par hota hai. License sirf is phone me save hota hai.</p>
+    </div>
+  </section>
+
   <!-- ============ FAQ ============ -->
   <section class="card reveal" id="faq">
     <p class="eyebrow">FAQ</p>
@@ -647,7 +776,13 @@
     <details class="faq-item"><summary>Check history kahan save hoti hai? Delete kaise karoon?</summary>
       <p>History sirf tumhare phone ke browser me rehti hai, kahin bheji nahi jati. "Pichle check" wale hisse me "History saaf karo" dabate hi sab delete ho jata hai. Shared phone hai to check ke baad saaf kar dena achhi aadat hai.</p></details>
     <details class="faq-item"><summary>Ye tool free kyun hai? Aage bhi free rahega?</summary>
-      <p>Core checker hamesha free rahega — suraksha paisa dekar kharidne wali cheez nahi honi chahiye. Project open-source hai, code GitHub par khula hai. Aage family/shop ke liye kuch paid suvidha aa sakti hai, lekin check karna kabhi paid nahi hoga.</p></details>
+      <p>Core checker hamesha free rahega — suraksha paisa dekar kharidne wali cheez nahi honi chahiye. Pro (₹99/month) sirf family dashboard, unlimited history, poster studio jaise extra suvidha ke liye hai. Emergency, checker aur alert kabhi lock nahi honge. Project open-source hai, code GitHub par khula hai.</p></details>
+    <details class="faq-item"><summary>Pro ₹99/month cancel kaise karoon?</summary>
+      <p>Payment Dodo Payments se hota hai — cancel karne ka link tumhe payment wali email me milta hai, wahan se kabhi bhi cancel kar sakte ho. Cancel ke baad bhi mahina poora hone tak Pro chalega, aur Free wala sab kuch hamesha chalta rahega.</p></details>
+    <details class="faq-item"><summary>Ek Pro kitne device par chalega?</summary>
+      <p>5 device tak — matlab poori family ke phone. Har device par wahi license key ek baar activate karni hai. Device badalna ho to purane device se "Is device se hatao" dabao, phir naye par activate karo.</p></details>
+    <details class="faq-item"><summary>Pro pasand nahi aaya to refund milega?</summary>
+      <p>Haan — pehle 7 din me bina sawal refund. Payment wali email par reply karke ya sponsor page se sampark karke bata do, paisa wapas ho jayega.</p></details>
   </section>
 
   <!-- ============ EMERGENCY ============ -->
@@ -698,7 +833,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
         <span class="btn-label">Download (.txt)</span>
       </button>
+      <button class="btn pro-btn" id="complaintPackBtn" type="button"><span class="btn-label">★ Complaint PDF pack (draft + evidence list)</span></button>
     </div>
+    <p class="hint">Basic complaint draft sabke liye free hai. Pro pack me draft + evidence checklist ek saaf printable document me milta hai (print karke PDF save kar sakte ho).</p>
     <textarea id="draftOut" rows="8" hidden readonly></textarea>
   </section>
 
@@ -726,7 +863,7 @@
 <footer>
   <div class="footer-grid">
     <div class="footer-col footer-brand-col">
-      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.4.0</span></p>
+      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.5.0</span></p>
       <p>Ruko. Check karo. Phir pay karo.<br>Free hai, core checker hamesha free rahega.</p>
       <p class="footer-made">Made in India, har ghar ki suraksha ke liye 🇮🇳</p>
     </div>
@@ -762,18 +899,21 @@
       <h4>Project</h4>
       <a href="https://github.com/itspsr/rukocheck-india" target="_blank" rel="noopener">GitHub par code dekho</a>
       <a href="https://github.com/sponsors/itspsr" target="_blank" rel="noopener">♥ Sponsor karo</a>
+      <a href="#pricing">★ Pro ₹99/month</a>
       <a href="#faq">FAQ</a>
     </div>
   </div>
   <p class="footer-bottom">Ye ek free, open-source tool hai — kisi bank ya sarkari vibhag se juda nahi hai. Shak ho to hamesha official number par khud call karke verify karo.</p>
 </footer>
 
+<div id="printArea" hidden></div>
+
 <a class="bottom-bar" href="tel:1930" aria-label="Paisa gaya ho to 1930 par call karo">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
   <span>Paisa gaya? <strong>1930</strong> call karo</span>
 </a>
 
-<script src="engine.js?v=0.4.0"></script>
-<script src="app.js?v=0.4.0"></script>
+<script src="engine.js?v=0.5.0"></script>
+<script src="app.js?v=0.5.0"></script>
 </body>
 </html>

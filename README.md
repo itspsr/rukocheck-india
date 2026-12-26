@@ -98,6 +98,36 @@ Naye features (sab local-only, koi backend nahi):
    (chhupi dusri website) aur official-domain match. Sirf parsing, link
    fetch nahi hota.
 
+## v0.5.0 — RukoCheck Pro (₹99/month)
+
+**Suraksha sabke liye free hai. Pro family ke liye extra suvidha hai.**
+Checker, QR/screenshot check, call checker, practice quiz, roz ka alert,
+health check, code word, basic complaint draft aur emergency 1930 —
+ye sab **hamesha 100% free**, kabhi lock nahi honge.
+
+**Pro — ₹99/month** (kabhi bhi cancel, UPI/card, license key email par,
+5 device tak, 7 din refund):
+
+1. **Family Dashboard** — 6 tak member (naam + rishta), har ek ka health
+   checklist, code-word aur practice score, poori family ka mila hua
+   score + shareable family report.
+2. **Unlimited History + Export** — free me aakhri 20 check; Pro me
+   unlimited + report download (.txt) aur print/PDF.
+3. **Poster Studio** — dukaan / society / school ke 3 extra poster design
+   + poster par apna/dukaan ka naam aur mobile number.
+4. **Extra Alert Pack** — 30 aur scam alert (library me kul 46).
+5. **Dukaan Log** — fake-payment verdicts ka record (amount/date/note),
+   shak wale case ka total + export.
+6. **Complaint PDF Pack** — complaint draft + evidence checklist ek
+   saaf printable document me (print karke PDF save karo).
+
+Payment aur license **Dodo Payments** se hota hai: checkout unke surakshit
+page par, license key email par, website par sirf key activate hoti hai
+(`live.dodopayments.com` public license endpoints — activate / validate
+roz me ek baar / deactivate, offline 7 din grace). Card/payment data ye
+website kabhi nahi dekhti. Config `app.js` ke upar `PRO_CONFIG` me hai
+(checkoutUrl / productId / businessId).
+
 ## Features
 
 1. **Checker** — rule engine (`engine.js`, browser + Node dono me chalta hai):
@@ -149,8 +179,10 @@ Naye features (sab local-only, koi backend nahi):
 - "100% safe" ka dawa nahi; kisi insaan/number ko pakka fraud declare nahi karta.
 - localStorage me sirf: senior/dark mode, language, code-word-setup flag,
   health-check progress, practice best score, report list, check history
-  (aakhri 20, ek tap me delete), 30-day challenge progress. Kuch bhi server
-  par nahi jata — server hai hi nahi.
+  (free me aakhri 20, Pro me unlimited; ek tap me delete), 30-day challenge
+  progress, aur Pro ho to license key + family dashboard/dukaan log data.
+  Check ka data kahin bheja nahi jata; sirf Pro license activate/validate
+  karne par license key Dodo Payments ko jati hai.
 
 ## Known limits (honest)
 

@@ -1,7 +1,20 @@
 'use strict';
-/* RukoCheck India v0.4.0 — UI logic. All checks run on-device.
-   OCR (Tesseract.js) and QR decode (jsQR) are lazy-loaded from CDN
-   only when the user uploads an image; images never leave the phone. */
+/* RukoCheck India v0.5.0 — UI logic. Core safety checks run on-device
+   and stay 100% free forever. OCR (Tesseract.js) and QR decode (jsQR)
+   are lazy-loaded from CDN only when the user uploads an image; images
+   never leave the phone. The only other network call is Pro license
+   activation/validation with Dodo Payments, only when the user pastes
+   a license key. No card/payment data ever touches this page. */
+
+/* ===== RukoCheck Pro configuration (Dodo Payments) =====
+   checkoutUrl: Dodo checkout link for the ₹99/month Pro product.
+                Empty = checkout button shows "Checkout jald live hoga".
+   productId:   Dodo product id (pdt_...) — activation rejects keys
+                issued for a different product when the API returns it.
+   businessId:  Dodo business_id — activation rejects keys issued by
+                any other business. */
+const PRO_CONFIG = { checkoutUrl: 'https://checkout.dodopayments.com/buy/pdt_0NuwGvAOqSpdrMQswHqDR?quantity=1', productId: 'pdt_0NuwGvAOqSpdrMQswHqDR', businessId: 'bus_0NuuxeDCGWsfmECke8VFd', checkoutLive: false }; // checkoutLive: Dodo website verification approve hote hi true karo
+const PRO_API_BASE = 'https://live.dodopayments.com';
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var engine = window.RukoCheck;
@@ -18,6 +31,40 @@
       return v == null ? fallback : JSON.parse(v);
     } catch (e) { return fallback; }
   }
+  /* ---------- Pro license state (Dodo) ----------
+     license = {key, instanceId, activatedAt, lastValidated} in
+     localStorage. Validate at most once/day; offline grace 7 days. */
+  var license = load('license', null);
+  var PRO_GRACE_MS = 7 * 24 * 3600 * 1000;
+  function isPro() {
+    return !!(license && license.instanceId &&
+      Date.now() - (license.lastValidated || license.activatedAt || 0) <= PRO_GRACE_MS);
+  }
+  function downloadText(filename, text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function printHtml(title, bodyHtml) {
+    var area = $('printArea');
+    area.innerHTML = '<h1>' + esc(title) + '</h1>' +
+      '<p class="print-meta">RukoCheck India • ' + new Date().toLocaleString('en-IN') +
+      ' • itspsr.github.io/rukocheck-india</p>' + bodyHtml;
+    area.hidden = false;
+    window.print();
+    setTimeout(function () { area.hidden = true; area.innerHTML = ''; }, 600);
+  }
+  function requirePro(feature) {
+    var st = $('licenseStatus');
+    if (st) st.textContent = '★ ' + feature + ' Pro suvidha hai (₹99/month). Neeche se Pro lo, ya license key hai to yahan activate karo. Core suraksha hamesha free hai.';
+    var pricing = $('pricing');
+    if (pricing) pricing.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -71,7 +118,7 @@
       'Any strange SMS, WhatsApp message, link or QR — check it here first. It explains in simple words: is it risky, and what to do next.'],
     ctaCheck: ['Abhi check karo', 'Check now'],
     ctaPractice: ['Practice karo', 'Practice'],
-    trust1: ['100% free', '100% free'],
+    trust1: ['Core hamesha free', 'Core always free'],
     trust2: ['Check phone par hi hota hai', 'Checks run on your phone'],
     trust3: ['OTP kabhi nahi maangta', 'Never asks for OTP'],
     install: ['App install karo', 'Install app'],
@@ -131,7 +178,18 @@
     chalShare: ['Progress family ko bhejo', 'Send progress to family'],
     eyebrowPoster: ['Awareness poster', 'Awareness poster'],
     posterTitle: ['Suraksha poster banao, sabko bhejo', 'Make a safety poster, share it'],
-    posterBtn: ['Poster banao', 'Make poster']
+    posterBtn: ['Poster banao', 'Make poster'],
+    navPro: ['★ Pro ₹99', '★ Pro ₹99'],
+    eyebrowFamDash: ['Family dashboard ★ Pro', 'Family dashboard ★ Pro'],
+    famDashTitle: ['Poori family, ek dashboard', 'Whole family, one dashboard'],
+    eyebrowPricing: ['RukoCheck Pro', 'RukoCheck Pro'],
+    pricingTitle: ['Suraksha sabke liye free hai. Pro family ke liye extra suvidha hai.',
+      'Safety is free for everyone. Pro is extra convenience for the family.'],
+    freeTitle: ['Free — hamesha', 'Free — forever'],
+    proTitle: ['Pro — poori family ke liye', 'Pro — for the whole family'],
+    proBuy: ['Pro lo — ₹99/month', 'Get Pro — ₹99/month'],
+    activateTitle: ['License key hai? Yahan activate karo', 'Have a license key? Activate here'],
+    activateBtn: ['Pro activate karo', 'Activate Pro']
   };
   var lang = load('lang', 'hi');
   function applyLang(l) {
@@ -649,6 +707,7 @@
   });
 
   /* ---------- Dukaan fake-payment check ---------- */
+  var lastDkVerdict = null;
   $('dkBtn').addEventListener('click', function () {
     var said = parseFloat($('dkSaid').value);
     var shown = parseFloat($('dkShown').value);
@@ -675,6 +734,9 @@
       if (name === 'haan') points.push('Naam tumhara hai, lekin fake app me naam bhi copy ho jata hai. App wala check hi final hai.');
       points.push('2 minute rukna, ₹500 ka saaman khone se sasta hai.');
     }
+    lastDkVerdict = { level: level, title: title.replace(/^\S+\s/, ''),
+      said: isNaN(said) ? null : said, shown: isNaN(shown) ? null : shown,
+      when: new Date().toISOString() };
     var box = $('dkResult');
     box.innerHTML = '<div class="result ' + level + ' show"><h3>' + title + '</h3>' +
       '<ol class="action-list">' + points.map(function (p) { return '<li><span>' + esc(p) + '</span></li>'; }).join('') + '</ol></div>';
@@ -811,17 +873,62 @@
   $('famCopy').addEventListener('click', function () { copyText(familyScoreText(), $('famCopy')); });
   updateFamilyScore();
 
-  /* ---------- Scam Alert Library ---------- */
+  /* ---------- Scam Alert Library (16 free + 30 Pro pack) ---------- */
+  var PRO_ALERTS = [
+    'Fake bank app Play Store jaisi dikhne wali website se download karwana scam hai. App sirf Play Store/App Store se lo.',
+    'SIM swap fraud: network achanak band ho jaye aur OTP aane band ho jayein to turant operator aur bank ko batao.',
+    'Fake income-tax refund ka SMS link ke saath aata hai. Refund sirf incometax.gov.in par check hota hai.',
+    'Shaadi ke card ke naam par WhatsApp par APK aati hai — install karte hi phone hack ho sakta hai.',
+    'Electricity meter/KYC update ke naam par chhota sa ₹10 payment maangna bhi jaal hai, card detail chori hoti hai.',
+    'Fake FASTag recharge link se paisa jata hai, toll par phir bhi paisa kat-ta hai. Official app se hi recharge karo.',
+    'Job ke naam par laptop/security deposit maangna job-scam hai. Asli company pehle paisa nahi maangti.',
+    'Crypto me "guaranteed profit" aur celebrity ke naam wale video aksar deepfake hote hain.',
+    'Fake police video call par "ghar me raho, kisi ko mat batao" bolna digital-arrest scam hai. Call kaato, 1930 karo.',
+    'UPI collect request me PIN daalne se paisa jata hai, aata nahi. Collect request dhyaan se padho.',
+    'QR code par sticker chipka kar dukaan ka paisa dusre account me bhejna aam fraud hai — naam check karo.',
+    'Fake customer-care number Google ads me upar dikhta hai. Number hamesha card ke peeche ya official app se lo.',
+    'Loan app contacts/photos ki permission maange to samjho blackmail wala jaal hai. RBI-registered NBFC check karo.',
+    'Task-earning me pehle chhota paisa milta hai, phir bada deposit maang kar gayab ho jate hain.',
+    'Fake army officer ke naam par sasta phone/car bechna purana scam hai. Advance payment kabhi mat do.',
+    'WhatsApp par "mera naya number hai" bol kar paisa maangna account-hack wala fraud hai. Saved number par call karo.',
+    'Bank account "freeze" hone ka dar dikha kar safe account me paisa transfer karwana fraud hai — safe account hota hi nahi.',
+    'Fake insurance policy bonus/release fee maangna scam hai. Company ke official number par khud call karo.',
+    'OTP share karne par bank paisa wapas nahi deta — OTP matlab tumhari marzi se payment.',
+    'Screen-share app ke saath banking app kholna matlab chor ko ghar ki chaabi dena.',
+    'Fake scholarship/exam form ki last-date wali jaldi aur fee wala link phishing hota hai. Official website khud type karo.',
+    'Courier parcel me drugs/money-laundering ka dar dikha kar paisa maangna customs scam hai.',
+    'Rent ke naam par bina ghar dekhe token/advance bhejna fraud hai. Pehle ghar dekho, phir paisa do.',
+    'Fake matrimony profile pehle dosti, phir emergency ke naam par paisa maangta hai.',
+    'Investment group me screenshot wale profit nakli hote hain. SEBI-registered advisor hi sahi raasta hai.',
+    'Bijli bill bharne ki aakhri tareekh wala SMS personal number se aaye to scam samjho.',
+    'Aadhaar se SIM nikalne ka fraud: sancharsaathi.gov.in par apne naam ke SIM samay-samay par check karo.',
+    'Fake refund process me card number + CVV maangna matlab card khaali karna hai. Refund apne aap account me aata hai.',
+    'Video call par anjaan ke saath recording karke blackmail karna sextortion hai — paisa mat do, 1930/cybercrime par report karo.',
+    'Daan/charity ke naam par QR bhejna bhi scam ho sakta hai. Sanstha ki official website se hi daan karo.'
+  ];
   function renderAlerts(filter) {
     var q = (filter || '').trim().toLowerCase();
-    var items = engine.DAILY_ALERTS.filter(function (a) {
-      return !q || a.toLowerCase().indexOf(q) !== -1;
-    });
-    $('alertGrid').innerHTML = items.map(function (a) {
+    function match(a) { return !q || a.toLowerCase().indexOf(q) !== -1; }
+    var free = engine.DAILY_ALERTS.filter(match);
+    var pro = PRO_ALERTS.filter(match);
+    var html = free.map(function (a) {
       return '<div class="alert-item"><p>' + esc(a) + '</p>' +
         '<button type="button" class="btn small" data-alert="' + esc(a) + '">Share karo</button></div>';
     }).join('');
-    $('alertEmpty').hidden = items.length > 0;
+    html += pro.map(function (a) {
+      if (isPro()) {
+        return '<div class="alert-item"><p>' + esc(a) + '</p>' +
+          '<button type="button" class="btn small" data-alert="' + esc(a) + '">Share karo</button></div>';
+      }
+      return '<div class="alert-item locked-alert"><p aria-hidden="true">' + esc(a) + '</p>' +
+        '<a class="btn small" href="#pricing">🔒 Pro alert pack me khulega</a></div>';
+    }).join('');
+    $('alertGrid').innerHTML = html;
+    $('alertEmpty').hidden = (free.length + pro.length) > 0;
+    var hint = $('alertsHint');
+    if (hint) hint.textContent = isPro()
+      ? '46 alert (16 free + 30 Pro pack) — sab khule hain. Jo kaam ka lage, family group me share kar do.'
+      : '16 alert sabke liye free + 30 extra alert Pro pack me. Jo kaam ka lage, family group me share kar do.';
   }
   renderAlerts('');
   $('alertSearch').addEventListener('input', function () { renderAlerts(this.value); });
@@ -903,7 +1010,7 @@
   if (isIos && !isStandalone) $('iosHint').hidden = false;
 
   /* ---------- Complaint draft ---------- */
-  $('draftBtn').addEventListener('click', function () {
+  function buildDraft() {
     var amount = $('cAmount').value.trim();
     var when = $('cWhen').value.trim();
     var to = $('cTo').value.trim();
@@ -925,6 +1032,10 @@
       'Maine apne bank ko bhi suchit kar diya hai. Kripya amount freeze karne aur jaanch me madad karein.',
       'Evidence (chat/SMS/call log/payment screenshot) mere paas surakshit hai.'
     ].join('\n');
+    return draft;
+  }
+  $('draftBtn').addEventListener('click', function () {
+    var draft = buildDraft();
     var out = $('draftOut');
     out.value = draft;
     out.hidden = false;
@@ -962,11 +1073,15 @@
     } else {
       historyItems.unshift(entry);
     }
-    historyItems = historyItems.slice(0, 20);
+    historyItems = historyItems.slice(0, isPro() ? 1000 : 20);
     store('history', historyItems);
     renderHistory();
   }
   function renderHistory() {
+    var hint = $('histHint');
+    if (hint) hint.innerHTML = isPro()
+      ? '★ Pro: unlimited history sirf is phone me save hoti hai — kabhi bheji nahi jati. Report download/print bhi kar sakte ho.'
+      : 'Aakhri 20 check sirf is phone me save hote hain — kabhi bheje nahi jate. Kisi par tap karo, dobara check ho jayega. <strong>Pro me unlimited history + report export.</strong>';
     var list = $('histList');
     if (!historyItems.length) {
       list.innerHTML = '<li class="hint">Abhi koi check nahi hua. Upar pehla message check karo, woh yahan dikhega.</li>';
@@ -997,6 +1112,41 @@
     }
     $('inputText').value = item.t;
     runCheck();
+  });
+  function historyReportText() {
+    var icons = { red: '🔴 RUKO', yellow: '🟡 SAVDHAAN', green: '🟢 RISK KAM' };
+    var lines = ['RukoCheck India — Check History Report (Pro)',
+      'Banaya gaya: ' + new Date().toLocaleString('en-IN'),
+      'Kul check: ' + historyItems.length, ''];
+    historyItems.forEach(function (item, i) {
+      var d = new Date(item.when);
+      lines.push((i + 1) + '. ' + (icons[item.level] || item.level) + ' — Risk ' + item.score + '/100 — ' +
+        (isNaN(d) ? item.when : d.toLocaleString('en-IN')));
+      lines.push('   ' + item.t);
+    });
+    lines.push('', 'Ruko. Check karo. Phir pay karo. — itspsr.github.io/rukocheck-india');
+    return lines.join('\n');
+  }
+  $('histExportTxt').addEventListener('click', function () {
+    if (!isPro()) { requirePro('History report export'); return; }
+    if (!historyItems.length) { $('histStatus').textContent = 'History khaali hai — pehle kuch check karo.'; return; }
+    downloadText('rukocheck-history-report.txt', historyReportText());
+    $('histStatus').textContent = '✅ Report download ho gayi (' + historyItems.length + ' check).';
+  });
+  $('histExportPrint').addEventListener('click', function () {
+    if (!isPro()) { requirePro('History report print/PDF'); return; }
+    if (!historyItems.length) { $('histStatus').textContent = 'History khaali hai — pehle kuch check karo.'; return; }
+    var icons = { red: '🔴 RUKO', yellow: '🟡 SAVDHAAN', green: '🟢 RISK KAM' };
+    var rows = historyItems.map(function (item, i) {
+      var d = new Date(item.when);
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(icons[item.level] || item.level) +
+        '<br>Risk ' + esc(item.score) + '/100</td><td>' + esc(item.t) + '</td><td>' +
+        esc(isNaN(d) ? item.when : d.toLocaleString('en-IN')) + '</td></tr>';
+    }).join('');
+    printHtml('RukoCheck Check History Report',
+      '<p>Kul check: <b>' + historyItems.length + '</b></p>' +
+      '<table><tr><th>#</th><th>Result</th><th>Message / link</th><th>Samay</th></tr>' + rows + '</table>' +
+      '<p>Ruko. Check karo. Phir pay karo.</p>');
   });
   $('histClear').addEventListener('click', function () {
     historyItems = [];
@@ -1482,6 +1632,28 @@
   });
 
   /* ---------- Awareness Poster Generator (canvas, on-device) ---------- */
+  var currentPosterDesign = 'classic';
+  var POSTER_DESIGNS = {
+    classic: { head1: 'रुको। चेक करो।', head2: 'फिर पेमेंट करो।', rules: null },
+    dukaan: { head1: 'दुकान पर पेमेंट?', head2: 'पहले अपने ऐप में देखो।', rules: [
+      'स्क्रीनशॉट सबूत नहीं है — अपने UPI ऐप में पैसा देखो',
+      'साउंडबॉक्स नहीं बजा तो सामान मत दो',
+      'नाम और रकम दोनों मिलाओ, फिर सामान दो',
+      'QR पर चिपका स्टिकर देखो — असली QR ही रखो',
+      'धोखा हो तो तुरंत 1930 पर कॉल करो'] },
+    society: { head1: 'सोसाइटी सुरक्षा सूचना', head2: 'हर घर तक पहुँचाओ।', rules: [
+      'OTP / PIN किसी को मत दो — बैंक भी नहीं मांगता',
+      '"डिजिटल अरेस्ट" झूठ है — कॉल काटो, 1930 करो',
+      'अनजान लिंक/APK मत खोलो, official ऐप खुद खोलो',
+      'आवाज़ कॉपी हो सकती है — परिवार का कोड वर्ड रखो',
+      'पैसा गया तो तुरंत 1930 पर कॉल करो'] },
+    school: { head1: 'बच्चों, रुको और सोचो!', head2: 'फ्री गेम/इनाम का झांसा?', rules: [
+      'फ्री डायमंड/कॉइन के नाम पर पासवर्ड मत दो',
+      'अनजान लिंक पर क्लिक मत करो, बड़ों को बताओ',
+      'OTP घर वालों के अलावा किसी को मत बताओ',
+      'ऑनलाइन दोस्त पैसे मांगे तो तुरंत मम्मी-पापा को बताओ',
+      'कुछ गड़बड़ लगे तो 1930 पर कॉल करो'] }
+  };
   var POSTER_RULES = [
     'OTP / PIN किसी को मत दो — बैंक भी नहीं मांगता',
     'QR scan + PIN = पैसा जाता है, आता नहीं',
@@ -1519,6 +1691,8 @@
     return lines;
   }
   function drawPoster() {
+    var design = POSTER_DESIGNS[currentPosterDesign] || POSTER_DESIGNS.classic;
+    var rules = design.rules || POSTER_RULES;
     var canvas = $('posterCanvas');
     var ctx = canvas.getContext('2d');
     var W = canvas.width, H = canvas.height;
@@ -1576,9 +1750,9 @@
     ctx.fillText('RukoCheck India', cx, 356);
     ctx.font = font('850', 94);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('रुको। चेक करो।', cx, 478);
+    ctx.fillText(design.head1, cx, 478);
     ctx.fillStyle = '#a5b4fc';
-    ctx.fillText('फिर पेमेंट करो।', cx, 592);
+    ctx.fillText(design.head2, cx, 592);
     ctx.font = font('600', 40);
     ctx.fillStyle = '#c9cdf2';
     ctx.fillText('Ruko. Check karo. Phir pay karo.', cx, 656);
@@ -1592,7 +1766,7 @@
     ctx.stroke();
     ctx.textAlign = 'left';
     var ruleY = cardY + 66;
-    POSTER_RULES.forEach(function (rule, i) {
+    rules.forEach(function (rule, i) {
       ctx.font = font('700', 41);
       var lines = posterWrap(ctx, rule, cardW - 190);
       ctx.beginPath();
@@ -1615,6 +1789,16 @@
       ruleY += Math.max(1, lines.length) * 50 + 34;
     });
     ctx.textAlign = 'center';
+    if (isPro()) {
+      var customName = ($('posterName').value || '').trim();
+      var customMobile = ($('posterMobile').value || '').trim();
+      var customLine = [customName, customMobile].filter(Boolean).join('  •  ');
+      if (customLine) {
+        ctx.font = font('800', 42);
+        ctx.fillStyle = '#fcd34d';
+        ctx.fillText(customLine, cx, 1204);
+      }
+    }
     ctx.font = font('800', 46);
     ctx.fillStyle = '#ffffff';
     ctx.fillText('itspsr.github.io/rukocheck-india', cx, 1242);
@@ -1623,6 +1807,21 @@
     ctx.fillText('मुफ़्त • हिंदी में • बिना app install किए', cx, 1302);
     return canvas;
   }
+  $('posterDesigns').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-design]');
+    if (!btn) return;
+    var d = btn.getAttribute('data-design');
+    if (d !== 'classic' && !isPro()) {
+      $('posterLockStatus').textContent = '🔒 Ye design Pro Poster Studio me khulega (₹99/month). Classic design free hai.';
+      requirePro('Poster Studio design');
+      return;
+    }
+    currentPosterDesign = d;
+    $('posterDesigns').querySelectorAll('.mode-chip').forEach(function (b) {
+      b.classList.toggle('selected', b === btn);
+    });
+    $('posterLockStatus').textContent = '';
+  });
   $('posterBtn').addEventListener('click', function () {
     try {
       var canvas = drawPoster();
@@ -1658,6 +1857,311 @@
       }, 'image/png');
     } catch (e) { fallback(); }
   });
+
+
+  /* ---------- ★ RukoCheck Pro (₹99/month) ----------
+     Suraksha sabke liye free hai — Pro sirf extra suvidha hai.
+     License pattern FormReady India se liya gaya (Dodo Payments public
+     license endpoints). Card/payment data yahan kabhi nahi aata. */
+  function dodoPost(path, body) {
+    return fetch(PRO_API_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; })
+        .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    });
+  }
+  function renderProGates() {
+    var pro = isPro();
+    document.querySelectorAll('[data-pro-gate]').forEach(function (el) {
+      el.classList.toggle('locked', !pro);
+    });
+    $('proBadge').hidden = !pro;
+    $('deactivateLicense').hidden = !pro;
+    $('proStatus').innerHTML = pro
+      ? '<strong>★ Pro is device par active hai.</strong> Dhanyavaad — tumhara support RukoCheck ko sabke liye free rakhta hai.'
+      : 'Tum abhi <strong>Free</strong> plan par ho. Pro lene par license key email par milegi — yahan daalte hi is device par Pro khul jayega.';
+    var buy = $('proCheckoutBtn');
+    var note = $('proCheckoutNote');
+    if (pro) {
+      buy.disabled = true;
+      buy.querySelector('.btn-label').textContent = '★ Pro active hai';
+      note.textContent = 'Subscription Dodo Payments se chalta hai — cancel/renew ki jaankari payment wali email me milegi.';
+    } else if (PRO_CONFIG.checkoutUrl && PRO_CONFIG.checkoutLive) {
+      buy.disabled = false;
+      buy.querySelector('.btn-label').textContent = 'Pro lo — ₹99/month';
+      note.textContent = 'Payment Dodo Payments ke surakshit page par hoga (UPI/card). License key email par milegi — upar activate kar lena.';
+    } else {
+      buy.disabled = true;
+      buy.querySelector('.btn-label').textContent = 'Checkout jald live hoga';
+      note.textContent = 'Payment Dodo Payments se surakshit hota hai. Website verification complete hote hi checkout live hoga.';
+    }
+    renderAlerts($('alertSearch').value || '');
+    renderHistory();
+    renderFamilyDash();
+    renderDkLog();
+  }
+  $('proCheckoutBtn').addEventListener('click', function () {
+    if (PRO_CONFIG.checkoutUrl && PRO_CONFIG.checkoutLive && !isPro()) {
+      window.open(PRO_CONFIG.checkoutUrl, '_blank', 'noopener');
+    }
+  });
+  $('activateLicense').addEventListener('click', function () {
+    var key = $('licenseKey').value.trim();
+    var status = $('licenseStatus');
+    if (!key) { status.textContent = 'Pehle email me aayi license key yahan paste karo.'; return; }
+    var btn = $('activateLicense');
+    btn.disabled = true;
+    status.textContent = 'Dodo Payments se verify ho raha hai…';
+    var device = 'RukoCheck ' + (navigator.platform || 'browser') + ' ' +
+      Math.random().toString(36).slice(2, 8);
+    dodoPost('/licenses/activate', { license_key: key, name: device }).then(function (r) {
+      if (!r.ok || !r.data.id) {
+        status.textContent = 'Ye key activate nahi ho payi. Key sahi se copy ki hai check karo — ya device limit (5) poori ho gayi hogi, kisi purane device se hata kar phir try karo.';
+        return;
+      }
+      if (PRO_CONFIG.businessId && r.data.business_id && r.data.business_id !== PRO_CONFIG.businessId) {
+        status.textContent = 'Ye key RukoCheck ke liye jaari nahi hui hai.';
+        return;
+      }
+      var pid = r.data.product_id || r.data.productId;
+      if (PRO_CONFIG.productId && pid && pid !== PRO_CONFIG.productId) {
+        status.textContent = 'Ye key kisi aur product ki hai, RukoCheck Pro ki nahi.';
+        return;
+      }
+      license = { key: key, instanceId: r.data.id, activatedAt: Date.now(), lastValidated: Date.now() };
+      store('license', license);
+      $('licenseKey').value = '';
+      status.textContent = '★ Pro khul gaya is device par. Family dashboard, unlimited history, poster studio — sab ready hai!';
+      renderProGates();
+    }).catch(function () {
+      status.textContent = 'Dodo Payments tak pahuncha nahi ja saka. Internet check karke phir try karo.';
+    }).then(function () { btn.disabled = false; });
+  });
+  $('deactivateLicense').addEventListener('click', function () {
+    if (!license) return;
+    var old = license;
+    license = null;
+    try { localStorage.removeItem('rukocheck_license'); } catch (e) {}
+    $('licenseStatus').textContent = 'Is device se Pro hat gaya. Ab ye key kisi aur device par activate kar sakte ho.';
+    renderProGates();
+    dodoPost('/licenses/deactivate',
+      { license_key: old.key, license_key_instance_id: old.instanceId }).catch(function () {});
+  });
+  /* Validate at most once/day; offline grace 7 days (isPro). */
+  (function validateLicense() {
+    if (!license || !license.instanceId) return;
+    if (Date.now() - (license.lastValidated || 0) <= 24 * 3600 * 1000) return;
+    dodoPost('/licenses/validate',
+      { license_key: license.key, license_key_instance_id: license.instanceId })
+      .then(function (r) {
+        if (r.ok && r.data.valid === false) {
+          license = null;
+          try { localStorage.removeItem('rukocheck_license'); } catch (e) {}
+          $('licenseStatus').textContent = 'Pro subscription band/expire ho gaya lagta hai, isliye Pro suvidha band hai. Free wala sab kuch chalta rahega. Renew karke nayi key activate kar sakte ho.';
+          renderProGates();
+        } else if (r.ok) {
+          license.lastValidated = Date.now();
+          store('license', license);
+          renderProGates();
+        }
+      }).catch(function () { /* offline: 7 din grace */ });
+  })();
+
+  /* ---------- ★ Family Dashboard (Pro, 6 member) ---------- */
+  var familyMembers = load('family_members', []);
+  function memberScore(m) {
+    var healthDone = healthItems.filter(function (i) { return m.health && m.health[i.id]; }).length;
+    return Math.round(healthDone / healthItems.length * 40) +
+      (m.codeword ? 20 : 0) + Math.round((m.quiz || 0) / 10 * 40);
+  }
+  function saveFamily() { store('family_members', familyMembers); }
+  function renderFamilyDash() {
+    var wrap = $('famMembers');
+    if (!wrap) return;
+    if (!familyMembers.length) {
+      wrap.innerHTML = '<p class="hint">Abhi koi member nahi joda. Upar naam likh kar pehla member jodo — Mummy se shuru karo.</p>';
+      $('famCombined').textContent = '';
+      return;
+    }
+    var total = familyMembers.reduce(function (sum, m) { return sum + memberScore(m); }, 0);
+    $('famCombined').textContent = '🏠 Poori family ka mila hua score: ' +
+      Math.round(total / familyMembers.length) + '/100 (' + familyMembers.length + ' member)';
+    wrap.innerHTML = familyMembers.map(function (m, idx) {
+      var health = healthItems.map(function (item) {
+        return '<label><input type="checkbox" data-fam-health="' + idx + ':' + item.id + '"' +
+          (m.health && m.health[item.id] ? ' checked' : '') + '> ' + esc(item.title) + '</label>';
+      }).join('');
+      return '<div class="member-card">' +
+        '<div class="member-head">' +
+          '<input data-fam-name="' + idx + '" value="' + esc(m.name) + '" aria-label="Member ka naam">' +
+          '<input data-fam-relation="' + idx + '" value="' + esc(m.relation) + '" aria-label="Rishta">' +
+          '<span class="member-score">' + memberScore(m) + '/100</span>' +
+          '<button type="button" class="btn small" data-fam-del="' + idx + '">Hatao</button>' +
+        '</div>' +
+        '<div class="member-health">' + health + '</div>' +
+        '<div class="member-row">' +
+          '<label><input type="checkbox" data-fam-code="' + idx + '"' + (m.codeword ? ' checked' : '') +
+            ' style="width:22px;height:22px;accent-color:var(--brand-2)"> Family code word pata hai</label>' +
+          '<label>Practice best score <input type="number" min="0" max="10" data-fam-quiz="' + idx +
+            '" value="' + (m.quiz || 0) + '"> /10</label>' +
+        '</div></div>';
+    }).join('');
+  }
+  $('famAdd').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Family Dashboard'); return; }
+    var name = $('famName').value.trim();
+    if (!name) { $('famDashStatus').textContent = 'Pehle member ka naam likho.'; return; }
+    if (familyMembers.length >= 6) {
+      $('famDashStatus').textContent = '6 member ho gaye — Pro me 6 tak hi jod sakte ho. Kisi ko hata kar naya jodo.';
+      return;
+    }
+    familyMembers.push({ name: name, relation: $('famRelation').value, health: {}, codeword: false, quiz: 0 });
+    saveFamily();
+    $('famName').value = '';
+    $('famDashStatus').textContent = '✅ ' + name + ' jud gaya/gayi. Neeche unka health check tick karte jao.';
+    renderFamilyDash();
+  });
+  $('famMembers').addEventListener('change', function (ev) {
+    var t = ev.target;
+    function idxOf(attr) { return parseInt(t.getAttribute(attr), 10); }
+    if (t.hasAttribute('data-fam-health')) {
+      var parts = t.getAttribute('data-fam-health').split(':');
+      var m1 = familyMembers[parseInt(parts[0], 10)];
+      if (m1) { m1.health = m1.health || {}; m1.health[parts[1]] = t.checked; }
+    } else if (t.hasAttribute('data-fam-code')) {
+      var m2 = familyMembers[idxOf('data-fam-code')];
+      if (m2) m2.codeword = t.checked;
+    } else if (t.hasAttribute('data-fam-quiz')) {
+      var m3 = familyMembers[idxOf('data-fam-quiz')];
+      if (m3) m3.quiz = Math.max(0, Math.min(10, parseInt(t.value, 10) || 0));
+    } else if (t.hasAttribute('data-fam-name')) {
+      var m4 = familyMembers[idxOf('data-fam-name')];
+      if (m4 && t.value.trim()) m4.name = t.value.trim();
+    } else if (t.hasAttribute('data-fam-relation')) {
+      var m5 = familyMembers[idxOf('data-fam-relation')];
+      if (m5 && t.value.trim()) m5.relation = t.value.trim();
+    } else { return; }
+    saveFamily();
+    renderFamilyDash();
+  });
+  $('famMembers').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-fam-del]');
+    if (!btn) return;
+    var removed = familyMembers.splice(parseInt(btn.getAttribute('data-fam-del'), 10), 1)[0];
+    saveFamily();
+    $('famDashStatus').textContent = removed ? (removed.name + ' hata diya gaya.') : '';
+    renderFamilyDash();
+  });
+  function familyReportText() {
+    if (!familyMembers.length) return 'Abhi koi family member nahi joda hai.';
+    var total = familyMembers.reduce(function (sum, m) { return sum + memberScore(m); }, 0);
+    var lines = ['🛡️ Hamari Family Safety Report (RukoCheck Pro)',
+      'Poori family ka score: ' + Math.round(total / familyMembers.length) + '/100', ''];
+    familyMembers.forEach(function (m) {
+      var hd = healthItems.filter(function (i) { return m.health && m.health[i.id]; }).length;
+      lines.push('• ' + m.name + ' (' + m.relation + '): ' + memberScore(m) + '/100 — health ' +
+        hd + '/6, code word ' + (m.codeword ? 'pata hai' : 'abhi nahi') + ', practice ' + (m.quiz || 0) + '/10');
+    });
+    lines.push('', 'Score badhao, scam se bacho: https://itspsr.github.io/rukocheck-india/#familyDash',
+      'Ruko. Check karo. Phir pay karo.');
+    return lines.join('\n');
+  }
+  $('famReportShare').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Family report'); return; }
+    shareText(familyReportText());
+  });
+  $('famReportCopy').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Family report'); return; }
+    copyText(familyReportText(), $('famReportCopy'));
+  });
+
+  /* ---------- ★ Dukaan Log (Pro) ---------- */
+  var dkLog = load('dukaan_log', []);
+  function renderDkLog() {
+    var list = $('dkLogList');
+    if (!list) return;
+    if (!dkLog.length) {
+      list.innerHTML = '<li class="hint">Abhi log khaali hai. Upar payment check karo, phir verdict yahan save karo.</li>';
+      $('dkLogTotal').textContent = '';
+      return;
+    }
+    var shak = dkLog.filter(function (e) { return e.level !== 'green'; });
+    var shakAmount = shak.reduce(function (sum, e) { return sum + (e.said || 0); }, 0);
+    $('dkLogTotal').textContent = '📒 Kul ' + dkLog.length + ' case • shak wale ' + shak.length +
+      ' case' + (shakAmount ? ' • ₹' + shakAmount.toLocaleString('en-IN') + ' ki rakam shak ke ghere me aayi' : '');
+    var icons = { red: '🔴', yellow: '🟡', green: '🟢' };
+    list.innerHTML = dkLog.map(function (e, i) {
+      var d = new Date(e.when);
+      return '<li><span>' + (icons[e.level] || '🟡') + ' <strong>' + esc(e.title) + '</strong>' +
+        (e.said != null ? ' • bola ₹' + esc(e.said) : '') +
+        (e.shown != null ? ' • screenshot ₹' + esc(e.shown) : '') +
+        '<br><small>' + esc(isNaN(d) ? e.when : d.toLocaleString('en-IN')) +
+        (e.note ? ' • ' + esc(e.note) : '') + '</small></span>' +
+        '<button type="button" class="btn small" data-dk-del="' + i + '">Hatao</button></li>';
+    }).join('');
+  }
+  $('dkLogSave').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Dukaan Log'); return; }
+    if (!lastDkVerdict) {
+      $('dkLogTotal').textContent = 'Pehle upar "Payment check karo" dabao, phir verdict save hoga.';
+      return;
+    }
+    var entry = { level: lastDkVerdict.level, title: lastDkVerdict.title,
+      said: lastDkVerdict.said, shown: lastDkVerdict.shown,
+      note: $('dkNote').value.trim(), when: new Date().toISOString() };
+    dkLog.unshift(entry);
+    dkLog = dkLog.slice(0, 500);
+    store('dukaan_log', dkLog);
+    $('dkNote').value = '';
+    renderDkLog();
+  });
+  $('dkLogList').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-dk-del]');
+    if (!btn) return;
+    dkLog.splice(parseInt(btn.getAttribute('data-dk-del'), 10), 1);
+    store('dukaan_log', dkLog);
+    renderDkLog();
+  });
+  $('dkLogExport').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Dukaan Log export'); return; }
+    if (!dkLog.length) { $('dkLogTotal').textContent = 'Log khaali hai — pehle kuch case save karo.'; return; }
+    var icons = { red: '🔴 FAKE/SHAK', yellow: '🟡 SHAK', green: '🟢 PAKKA' };
+    var lines = ['RukoCheck Dukaan Log (Pro)', 'Banaya gaya: ' + new Date().toLocaleString('en-IN'), ''];
+    dkLog.forEach(function (e, i) {
+      var d = new Date(e.when);
+      lines.push((i + 1) + '. ' + (icons[e.level] || e.level) + ' — ' + e.title +
+        (e.said != null ? ' • bola ₹' + e.said : '') +
+        (e.shown != null ? ' • screenshot ₹' + e.shown : '') +
+        ' • ' + (isNaN(d) ? e.when : d.toLocaleString('en-IN')) +
+        (e.note ? ' • ' + e.note : ''));
+    });
+    downloadText('rukocheck-dukaan-log.txt', lines.join('\n'));
+  });
+
+  /* ---------- ★ Complaint PDF pack (Pro) ---------- */
+  $('complaintPackBtn').addEventListener('click', function () {
+    if (!isPro()) { requirePro('Complaint PDF pack'); return; }
+    var draft = buildDraft();
+    var evidence = [
+      'Chat / SMS ke screenshot (fraud wale number ke saath)',
+      'Call log ka screenshot (number + samay dikhe)',
+      'Payment screenshot + Transaction ID (UTR)',
+      'Bank statement me woh transaction',
+      'Fraud wale ka number / UPI ID / link — kuch delete mat karo',
+      '1930 call ka samay aur bank ko suchna dene ka samay note karo'
+    ];
+    printHtml('Cyber Fraud Complaint Pack',
+      '<h2>Complaint draft</h2><p style="white-space:pre-wrap">' + esc(draft) + '</p>' +
+      '<h2>Evidence checklist (tick karte jao)</h2><ul>' +
+      evidence.map(function (e) { return '<li>☐ ' + esc(e) + '</li>'; }).join('') + '</ul>' +
+      '<h2>Yaad rakho</h2><p>Pehle <b>1930</b> par call, phir bank ko suchna, phir <b>cybercrime.gov.in</b> par complaint. ' +
+      'Ye pack sirf kagaz taiyaar karta hai — complaint submit tum khud official site par karoge.</p>');
+  });
+
+  renderProGates();
 
   /* ---------- PWA service worker (http/https only) ---------- */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
