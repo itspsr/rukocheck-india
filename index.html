@@ -18,58 +18,119 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
 <header class="top">
-  <div class="brand">
-    <span class="shield" aria-hidden="true">🛡️</span>
-    <div>
-      <h1>RukoCheck India</h1>
-      <p class="tagline">Ruko. Check karo. Phir pay karo.</p>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5V11c0 4.6-3 8.1-7 9.5C8 19.1 5 15.6 5 11V5.5L12 3z"/><path d="M9 11.5l2 2 4-4.5"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>RukoCheck India</h1>
+        <p class="tagline">Ruko. Check karo. Phir pay karo.</p>
+      </div>
     </div>
+    <label class="senior-toggle">
+      <span class="senior-label">Bada font</span>
+      <input type="checkbox" id="seniorToggle">
+      <span class="switch" aria-hidden="true"></span>
+    </label>
   </div>
-  <label class="senior-toggle">
-    <span>Bada font<br>(Senior mode)</span>
-    <input type="checkbox" id="seniorToggle">
-  </label>
 </header>
 
 <main>
-  <section class="alert-card" aria-label="Aaj ka scam alert">
-    <div>
-      <strong>📢 Aaj ka scam alert</strong>
-      <p id="dailyAlert"></p>
-    </div>
-    <button class="btn small" id="shareAlertBtn" type="button">Share karo</button>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <h2>Paisa bhejne se pehle,<br><span class="hero-accent">10 second ruko.</span></h2>
+    <p class="hero-sub">Koi bhi ajeeb SMS, WhatsApp message, link ya QR aaye — pehle yahan check karo. Simple Hindi me batayega: risk hai ya nahi, aur ab kya karna hai.</p>
+    <ul class="trust-chips">
+      <li>100% free</li>
+      <li>Check phone par hi hota hai</li>
+      <li>OTP kabhi nahi maangta</li>
+    </ul>
+    <a class="btn primary hero-cta" href="#checkerCard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <span>Abhi check karo</span>
+    </a>
+    <nav class="quick-nav" aria-label="Page ke hisse">
+      <a href="#checkerCard">Check karo</a>
+      <a href="#hijack">Hijack check</a>
+      <a href="#codeword">Family code word</a>
+      <a href="#health">Health check</a>
+      <a href="#emergency" class="quick-nav-danger">Emergency</a>
+    </nav>
   </section>
 
-  <section class="card" id="checkerCard">
-    <h2>1️⃣ Message / Link / Number check karo</h2>
-    <p class="hint">SMS ya WhatsApp message, link, phone number ya UPI ID yahan daalo. <strong>OTP, PIN ya password kabhi mat daalo.</strong></p>
-    <textarea id="inputText" rows="4" placeholder="Example: Your account will be blocked today, KYC update karo: sbi-kyc-verify.xyz"></textarea>
-    <div class="row wrap">
-      <button class="btn primary big" id="checkBtn" type="button">🔍 Check karo</button>
-      <button class="btn big" id="voiceBtn" type="button" hidden>🎤 Bol kar batao</button>
+  <!-- ============ DAILY ALERT ============ -->
+  <section class="alert-card" aria-label="Aaj ka scam alert">
+    <span class="alert-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3l4 .5V10.5L3 11z"/><path d="M7 10.5L18 5v14l-11-4.5"/><path d="M9 15v3.5a2 2 0 0 0 4 0V16"/></svg>
+    </span>
+    <div class="alert-body">
+      <strong>Aaj ka scam alert</strong>
+      <p id="dailyAlert"></p>
     </div>
-    <div class="row wrap samples">
-      <span class="hint">Try karo:</span>
+    <button class="btn small alert-share" id="shareAlertBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg>
+      <span class="btn-label">Share</span>
+    </button>
+  </section>
+
+  <!-- ============ CHECKER ============ -->
+  <section class="card checker" id="checkerCard">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </span>
+      <div>
+        <h2>Message / Link / Number check karo</h2>
+        <p class="hint">SMS ya WhatsApp message, link, phone number ya UPI ID yahan daalo. <strong>OTP, PIN ya password kabhi mat daalo.</strong></p>
+      </div>
+    </div>
+
+    <textarea id="inputText" rows="4" placeholder="Example: Your account will be blocked today, KYC update karo: sbi-kyc-verify.xyz"></textarea>
+
+    <div class="samples">
+      <span class="samples-label">Try karo:</span>
       <button class="chip" type="button" data-sample="Your SBI account will be blocked today. Update KYC: sbi-kyc-verify.xyz">KYC wala SMS</button>
       <button class="chip" type="button" data-sample="Refund paane ke liye QR scan karke PIN daalo">QR refund</button>
       <button class="chip" type="button" data-sample="Main CBI se hoon, video call par raho, kisi ko mat batao">Digital arrest</button>
       <button class="chip" type="button" data-sample="Statement ready hai, https://www.sbi.co.in par dekho">Official link</button>
     </div>
 
+    <div class="row checker-actions">
+      <button class="btn primary big grow" id="checkBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5V11c0 4.6-3 8.1-7 9.5C8 19.1 5 15.6 5 11V5.5L12 3z"/><path d="M9 11.5l2 2 4-4.5"/></svg>
+        <span class="btn-label">Check karo</span>
+      </button>
+      <button class="btn big" id="voiceBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span class="btn-label">Bol kar batao</span>
+      </button>
+    </div>
+
+    <div class="divider"><span>ya photo se check karo</span></div>
+
     <div class="grid2">
-      <div class="subcard">
-        <h3>📷 Screenshot check</h3>
+      <div class="tile">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </span>
+        <h3>Screenshot check</h3>
         <p class="hint">Message ka screenshot daalo, text padh kar check hoga. Photo phone se bahar nahi jati.</p>
-        <label class="btn file-btn">Screenshot chuno
+        <label class="btn file-btn"><span class="btn-label">Screenshot chuno</span>
           <input type="file" id="ocrFile" accept="image/*" hidden>
         </label>
         <p class="status" id="ocrStatus"></p>
       </div>
-      <div class="subcard">
-        <h3>🔳 QR check (bina pay kiye)</h3>
+      <div class="tile">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20v.01M17.5 17.5h.01"/></svg>
+        </span>
+        <h3>QR check <span class="tile-sub">(bina pay kiye)</span></h3>
         <p class="hint">QR ki photo daalo — paisa kisko aur kitna jayega, pehle dikhega.</p>
-        <label class="btn file-btn">QR photo chuno
+        <label class="btn file-btn"><span class="btn-label">QR photo chuno</span>
           <input type="file" id="qrFile" accept="image/*" hidden>
         </label>
         <p class="status" id="qrStatus"></p>
@@ -78,15 +139,33 @@
     </div>
 
     <div id="result" class="result" hidden aria-live="polite"></div>
-    <div class="row wrap" id="resultActions" hidden>
-      <button class="btn" id="speakBtn" type="button">🔊 Suno</button>
-      <button class="btn" id="familyShareBtn" type="button">👨‍👩‍👧 Ghar wale ko bhejo</button>
-      <button class="btn" id="copyResultBtn" type="button">📋 Copy karo</button>
+    <div class="row wrap result-actions" id="resultActions" hidden>
+      <button class="btn" id="speakBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg>
+        <span class="btn-label">Suno</span>
+      </button>
+      <button class="btn" id="familyShareBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/></svg>
+        <span class="btn-label">Ghar wale ko bhejo</span>
+      </button>
+      <button class="btn" id="copyResultBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        <span class="btn-label">Copy karo</span>
+      </button>
     </div>
   </section>
 
-  <section class="card">
-    <h2>2️⃣ Call-forwarding / WhatsApp hijack check (30 second)</h2>
+  <!-- ============ HIJACK ============ -->
+  <section class="card" id="hijack">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+      </span>
+      <div>
+        <h2>Call-forwarding / WhatsApp hijack check</h2>
+        <p class="hint">5 sawal, 30 second. Sach-sach jawab do — turant bata dega kya karna hai.</p>
+      </div>
+    </div>
     <div id="hijackQ"></div>
     <div id="hijackResult"></div>
     <details>
@@ -99,29 +178,54 @@
     </details>
   </section>
 
-  <section class="card">
-    <h2>3️⃣ Family code word (AI awaaz wale fraud se bachaav)</h2>
-    <p>Aaj kal AI se bete/beti ki awaaz copy karke "paisa bhejo" wala call aata hai. Awaaz par bharosa mat karo — aadat par karo:</p>
-    <ol>
+  <!-- ============ CODE WORD ============ -->
+  <section class="card" id="codeword">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16.5 6.5l3 3M14 9l2.5 2.5"/></svg>
+      </span>
+      <div>
+        <h2>Family code word</h2>
+        <p class="hint">AI awaaz wale fraud se bachaav — aaj kal AI se bete/beti ki awaaz copy karke "paisa bhejo" wala call aata hai.</p>
+      </div>
+    </div>
+    <p>Awaaz par bharosa mat karo — <strong>aadat</strong> par karo:</p>
+    <ol class="steps">
       <li>Ghar walo ke saath ek <strong>secret shabd</strong> tay karo jo sirf family jaane. (Yahan mat likho — app use store nahi karta.)</li>
       <li>Paisa/emergency wala call aaye to pehle <strong>code word poochho</strong>.</li>
       <li>Call kaat kar usi insaan ke <strong>saved number par khud call</strong> karo.</li>
       <li>"Kisi ko mat batao" bole to samjho scam hai — turant ghar walo ko batao.</li>
     </ol>
-    <label class="checkline"><input type="checkbox" id="codeWordDone"> Humne family code word tay kar liya hai</label>
+    <label class="checkline"><input type="checkbox" id="codeWordDone"> <span>Humne family code word tay kar liya hai</span></label>
   </section>
 
-  <section class="card">
-    <h2>4️⃣ Phone Suraksha Health Check</h2>
-    <p class="hint">Ek-ek karke ye 6 kaam kar lo. Progress isi phone me save hota hai, koi data bahar nahi jata.</p>
+  <!-- ============ HEALTH ============ -->
+  <section class="card" id="health">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/></svg>
+      </span>
+      <div>
+        <h2>Phone Suraksha Health Check</h2>
+        <p class="hint">Ek-ek karke ye 6 kaam kar lo. Progress isi phone me save hota hai, koi data bahar nahi jata.</p>
+      </div>
+    </div>
     <div class="progress"><div id="healthBar"></div></div>
     <p class="status" id="healthStatus"></p>
     <div id="healthList"></div>
   </section>
 
-  <section class="card">
-    <h2>5️⃣ Aadhaar / SIM / Fake loan check</h2>
-    <p class="hint">Yahan Aadhaar ya PAN number <strong>kabhi mat daalo</strong>. Neeche sirf official website ke raaste hain — wahi khud kholo.</p>
+  <!-- ============ IDENTITY ============ -->
+  <section class="card" id="identity">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16.5c.5-1.5 1.5-2.3 2.7-2.3s2.2.8 2.7 2.3M14.5 9.5H18M14.5 13H18"/></svg>
+      </span>
+      <div>
+        <h2>Aadhaar / SIM / Fake loan check</h2>
+        <p class="hint">Yahan Aadhaar ya PAN number <strong>kabhi mat daalo</strong>. Neeche sirf official website ke raaste hain — wahi khud kholo.</p>
+      </div>
+    </div>
     <ul class="links">
       <li><strong>Aadhaar biometric lock + kahan use hua:</strong> <a href="https://myaadhaar.uidai.gov.in" target="_blank" rel="noopener">myaadhaar.uidai.gov.in</a> (UIDAI official) — Authentication History me dekho, phir Biometric Lock ON karo.</li>
       <li><strong>Apne naam par kitne SIM hain:</strong> <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">sancharsaathi.gov.in</a> → "Know Your Mobile Connections". Anjaan SIM dikhe to wahi se report karo.</li>
@@ -129,14 +233,28 @@
     </ul>
   </section>
 
-  <section class="card emergency">
-    <h2>🚨 Paisa chala gaya? Turant ye karo</h2>
-    <div class="row wrap">
-      <a class="btn danger big" href="tel:1930">📞 1930 par call karo</a>
-      <a class="btn big" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>
+  <!-- ============ EMERGENCY ============ -->
+  <section class="card emergency" id="emergency">
+    <div class="card-head">
+      <span class="card-icon icon-danger" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg>
+      </span>
+      <div>
+        <h2>Paisa chala gaya? Turant ye karo</h2>
+        <p class="hint">Ghabrao mat. Pehle 1 ghante me report karne se paisa rukne ka chance sabse zyada hota hai.</p>
+      </div>
     </div>
-    <p><strong>1930 vs Chakshu ka farq:</strong> paisa <em>chala gaya</em> ho to <strong>1930 + cybercrime.gov.in</strong> (jitni jaldi, paisa rukne ka chance utna zyada). Paisa <em>nahi</em> gaya, sirf fraud call/message aaya ho to <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">Sanchar Saathi par Chakshu</a> me report karo taaki woh number band ho.</p>
-    <ol>
+    <div class="row wrap">
+      <a class="btn danger big grow" href="tel:1930">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+        <span class="btn-label">1930 par call karo</span>
+      </a>
+      <a class="btn big" href="https://cybercrime.gov.in" target="_blank" rel="noopener"><span class="btn-label">cybercrime.gov.in</span></a>
+    </div>
+    <div class="callout">
+      <p><strong>1930 vs Chakshu ka farq:</strong> paisa <em>chala gaya</em> ho to <strong>1930 + cybercrime.gov.in</strong>. Paisa <em>nahi</em> gaya, sirf fraud call/message aaya ho to <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">Sanchar Saathi par Chakshu</a> me report karo taaki woh number band ho.</p>
+    </div>
+    <ol class="steps">
       <li><strong>1930 par call</strong> — amount, time, UPI ID/account, transaction ID ready rakho.</li>
       <li><strong>Bank ko turant batao</strong> (card ke peeche wala number) — account/UPI freeze karwao.</li>
       <li><strong>Evidence save karo</strong> — chat, SMS, call log, payment screenshot, transaction ID. Kuch delete mat karo.</li>
@@ -154,27 +272,55 @@
       <label>Kya hua tha <textarea id="cWhat" rows="3" placeholder="Ek aadmi ne bank se bol kar KYC ke naam par link bheja..."></textarea></label>
     </div>
     <div class="row wrap">
-      <button class="btn primary" id="draftBtn" type="button">Draft banao</button>
-      <button class="btn" id="copyDraftBtn" type="button" hidden>📋 Copy</button>
-      <button class="btn" id="downloadDraftBtn" type="button" hidden>⬇️ Download (.txt)</button>
+      <button class="btn primary" id="draftBtn" type="button"><span class="btn-label">Draft banao</span></button>
+      <button class="btn" id="copyDraftBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        <span class="btn-label">Copy</span>
+      </button>
+      <button class="btn" id="downloadDraftBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+        <span class="btn-label">Download (.txt)</span>
+      </button>
     </div>
     <textarea id="draftOut" rows="8" hidden readonly></textarea>
   </section>
 
-  <section class="card privacy">
-    <h2>🔒 Privacy aur sach</h2>
-    <ul>
+  <!-- ============ PRIVACY ============ -->
+  <section class="card privacy" id="privacy">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/></svg>
+      </span>
+      <div>
+        <h2>Privacy aur sach</h2>
+        <p class="hint">Seedhi baat, koi chhupa hua kaam nahi.</p>
+      </div>
+    </div>
+    <ul class="truth-list">
       <li>Sab check <strong>tumhare phone par hi</strong> hota hai. Message, screenshot, QR kahin bheja nahi jata.</li>
       <li>Ye tool OTP, PIN, password, Aadhaar/PAN <strong>kabhi nahi maangta</strong>. Koi maange to wohi scam hai.</li>
       <li>Result "risk kam/zyada" batata hai — <strong>100% safe ka certificate nahi</strong> deta, aur kisi insaan ko pakka fraud nahi kehta.</li>
       <li>Bank ke server par hue attack ko ye tool nahi rok sakta. Ye tumhe fasane wale message/call/link se bachata hai.</li>
     </ul>
   </section>
+
 </main>
 
 <footer>
-  <p>RukoCheck India v0.1.0 • Free hai, hamesha free checker • Shak ho to 1930</p>
+  <p class="footer-brand">RukoCheck India <span class="footer-version">v0.2.0</span></p>
+  <p>Free hai, checker hamesha free rahega • Shak ho to 1930</p>
+  <p class="footer-links">
+    <a href="https://github.com/itspsr/rukocheck-india" target="_blank" rel="noopener">GitHub par code dekho</a>
+    <span aria-hidden="true">•</span>
+    <a href="https://github.com/sponsors/itspsr" target="_blank" rel="noopener">♥ Sponsor karo</a>
+  </p>
+  <p class="footer-made">Made in India, har ghar ki suraksha ke liye 🇮🇳</p>
 </footer>
+
+<a class="bottom-bar" href="tel:1930" aria-label="Paisa gaya ho to 1930 par call karo">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+  <span>Paisa gaya? <strong>1930</strong> call karo</span>
+</a>
 
 <script src="engine.js"></script>
 <script src="app.js"></script>

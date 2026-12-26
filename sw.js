@@ -1,6 +1,6 @@
 /* RukoCheck India service worker — caches only the app shell.
    CDN libs (OCR/QR) are intentionally not cached here. */
-var CACHE = 'rukocheck-v0.1.0';
+var CACHE = 'rukocheck-v0.2.0';
 var SHELL = [
   './',
   'index.html',

@@ -1,5 +1,5 @@
 'use strict';
-/* RukoCheck India v0.1.0 — UI logic. All checks run on-device.
+/* RukoCheck India v0.2.0 — UI logic. All checks run on-device.
    OCR (Tesseract.js) and QR decode (jsQR) are lazy-loaded from CDN
    only when the user uploads an image; images never leave the phone. */
 (function () {
@@ -75,8 +75,13 @@
     box.className = 'result ' + r.level;
     box.innerHTML = html;
     box.hidden = false;
+    /* restart the reveal animation on every new result */
+    box.classList.remove('show');
+    void box.offsetWidth;
+    box.classList.add('show');
     $('resultActions').hidden = false;
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
     if (document.body.classList.contains('senior')) speakResult();
   }
 
@@ -112,9 +117,11 @@
   function copyText(text, btn) {
     function done() {
       if (!btn) return;
-      var old = btn.textContent;
-      btn.textContent = '✅ Copy ho gaya';
-      setTimeout(function () { btn.textContent = old; }, 1800);
+      /* swap only the label span so the button icon survives */
+      var label = btn.querySelector('.btn-label') || btn;
+      var old = label.textContent;
+      label.textContent = '✅ Copy ho gaya';
+      setTimeout(function () { label.textContent = old; }, 1800);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
@@ -156,14 +163,15 @@
         var rec = new SpeechRecognition();
         rec.lang = 'hi-IN';
         rec.interimResults = false;
-        voiceBtn.textContent = '🎤 Sun raha hoon… bolo';
+        var voiceLabel = voiceBtn.querySelector('.btn-label') || voiceBtn;
+        voiceLabel.textContent = 'Sun raha hoon… bolo';
         rec.onresult = function (ev) {
           var said = ev.results[0][0].transcript;
           $('inputText').value = said;
           runCheck();
         };
-        rec.onerror = function () { voiceBtn.textContent = '🎤 Bol kar batao'; };
-        rec.onend = function () { voiceBtn.textContent = '🎤 Bol kar batao'; };
+        rec.onerror = function () { voiceLabel.textContent = 'Bol kar batao'; };
+        rec.onend = function () { voiceLabel.textContent = 'Bol kar batao'; };
         rec.start();
       } catch (e) { voiceBtn.hidden = true; }
     });

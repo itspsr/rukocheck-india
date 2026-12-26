@@ -32,7 +32,15 @@ Hindi/Hinglish me, aur "ab kya karo" bhi.
   se app jaisa chalega.
 - **Tests:** `node tests/engine.test.js` (28 tests, koi dependency nahi).
 
-## Features (v0.1.0)
+## v0.2.0 — Simple + Premium UI redesign
+
+Poori website naye premium look me: gradient hero ("Paisa bhejne se pehle,
+10 second ruko"), trust chips, quick-nav, bade tap targets, screenshot/QR
+upload tiles, sticky 1930 call bar, aur senior mode me aur bada font/buttons.
+Features wahi hain — design simple aur saaf ho gaya hai, khaaskar mummy-papa
+ke liye. Koi external font/framework nahi, sab check ab bhi phone par hi.
+
+## Features
 
 1. **Checker** — rule engine (`engine.js`, browser + Node dono me chalta hai):
    KYC/account/SIM/bijli band ki dhamki, OTP/PIN/CVV/password maangna,
