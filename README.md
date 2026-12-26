@@ -40,6 +40,32 @@ upload tiles, sticky 1930 call bar, aur senior mode me aur bada font/buttons.
 Features wahi hain — design simple aur saaf ho gaya hai, khaaskar mummy-papa
 ke liye. Koi external font/framework nahi, sab check ab bhi phone par hi.
 
+## v0.3.0 — Million-dollar look + bade naye features
+
+Dark premium hero (glow + grid, animated shield rings, CSS phone mockup me
+live scam-demo loop), count-up stats strip (reported aankde, source note ke
+saath), scroll-reveal, feature/persona cards, official-links directory, FAQ
+accordion, premium footer, **dark mode** aur **Hindi/English toggle**
+(headings/buttons; checker ki wajah Hindi me rehti hai). Result card me
+animated risk meter + wajah checklist + numbered steps.
+
+Naye features (sab local-only, koi backend nahi):
+
+1. **Scam Practice Simulator** — 10 asli jaise scene (digital arrest, KYC,
+   QR refund, job fee, investment, courier, bijli bill, WhatsApp code, fake
+   customer care, lottery), instant Hindi explanation, score + badge +
+   share, best score localStorage me.
+2. **Dukaan fake-payment check** — bola/shown amount, naam, apne app me
+   paisa, soundbox — verdict ke saath saaf sach: "screenshot saboot nahi hai".
+3. **Naukri / Investment / Loan checker mode** — mode chips, alag placeholder
+   + examples + result ke neeche mode-specific red-flag checklist.
+4. **Scam Alert Library** — saare 16 alert, search + per-alert share.
+5. **Family Safety Score** — health check (40) + code word (20) + practice
+   best (40) = score ring, live update, share/copy.
+6. **Install App button** — `beforeinstallprompt` + iOS "Add to Home Screen" hint.
+7. **Meri Report List** — shak wale number/UPI/link note karo (sirf phone me),
+   Chakshu reporting ke liye sab copy karo.
+
 ## Features
 
 1. **Checker** — rule engine (`engine.js`, browser + Node dono me chalta hai):

@@ -1,13 +1,13 @@
 /* RukoCheck India service worker — app shell cache.
    HTML/CSS/JS: network-first (naya design turant mile, offline par cache).
    Icons/manifest: cache-first. CDN libs (OCR/QR) cache nahi hote. */
-var CACHE = 'rukocheck-v0.2.1';
+var CACHE = 'rukocheck-v0.3.0';
 var SHELL = [
   './',
   'index.html',
-  'styles.css?v=0.2.1',
-  'engine.js?v=0.2.1',
-  'app.js?v=0.2.1',
+  'styles.css?v=0.3.0',
+  'engine.js?v=0.3.0',
+  'app.js?v=0.3.0',
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
