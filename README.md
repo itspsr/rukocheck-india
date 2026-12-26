@@ -128,6 +128,21 @@ roz me ek baar / deactivate, offline 7 din grace). Card/payment data ye
 website kabhi nahi dekhti. Config `app.js` ke upar `PRO_CONFIG` me hai
 (checkoutUrl / productId / businessId).
 
+## v0.6.0 — Cyber Samasya Samadhan (bilkul free)
+
+**31 aam cyber samasyaein, ek hi jagah** — har samasya par sawal (jaise
+user khud puchega), seedha Hindi jawab, step-by-step hal aur tick karne
+wali todo list. 8 category: UPI/Payment, OTP/KYC/Bank, Digital Arrest/
+Police, Naukri/Investment/Loan, WhatsApp/Social, Phone/SIM, Shopping/
+Delivery, aur "Paisa gaya to kya karein". Category filter chips + search,
+accordion cards, har card par todo progress aur upar overall
+"X/Y todo pure" progress bar. Todo tick sirf phone ke localStorage
+(`rukocheck_samadhan_todo`) me rehta hai, kahin bheja nahi jata. Har hal
+family ko share bhi kar sakte ho. Ye hissa **hamesha free** hai, Pro-lock
+kabhi nahi hoga. Imaandari wahi: paisa wapas milne ki guarantee nahi,
+sirf official raaste (1930, cybercrime.gov.in, card ke peeche wala bank
+number, Chakshu, RBI Ombudsman).
+
 ## Features
 
 1. **Checker** — rule engine (`engine.js`, browser + Node dono me chalta hai):
@@ -170,6 +185,8 @@ website kabhi nahi dekhti. Config `app.js` ke upar `PRO_CONFIG` me hai
     share button ke saath.
 12. **PWA** — manifest + service worker (sirf app shell cache; CDN libs nahi),
     shield icon (SVG + 192/512 PNG).
+13. **Cyber Samasya Samadhan** — 31 sawal-jawab-hal-todo, 8 category,
+    search + filter, todo progress localStorage me, hamesha free (v0.6.0).
 
 ## Privacy / guardrails
 

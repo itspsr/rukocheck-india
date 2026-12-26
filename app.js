@@ -1,5 +1,5 @@
 'use strict';
-/* RukoCheck India v0.5.0 — UI logic. Core safety checks run on-device
+/* RukoCheck India v0.6.0 — UI logic. Core safety checks run on-device
    and stay 100% free forever. OCR (Tesseract.js) and QR decode (jsQR)
    are lazy-loaded from CDN only when the user uploads an image; images
    never leave the phone. The only other network call is Pro license
@@ -153,6 +153,10 @@ const PRO_API_BASE = 'https://live.dodopayments.com';
     identityTitle: ['Aadhaar / SIM / Fake loan check', 'Aadhaar / SIM / fake loan check'],
     eyebrowAlerts: ['Scam alert library', 'Scam alert library'],
     alertsTitle: ['Saare scam alert, ek jagah', 'All scam alerts, one place'],
+    navSamadhan: ['Samadhan', 'Solutions'],
+    eyebrowSamadhan: ['Cyber samasya samadhan — bilkul free', 'Cyber problem solutions — completely free'],
+    samadhanTitle: ['Cyber Samasya Samadhan — Sawal, Jawab, Hal aur Todo',
+      'Cyber Problem Solutions — Question, Answer, Fix and Todo'],
     eyebrowReport: ['Meri report list', 'My report list'],
     reportTitle: ['Shak wale number / UPI yahan note karo', 'Note suspicious numbers / UPI here'],
     repAdd: ['List me jodo', 'Add to list'],
@@ -2159,6 +2163,294 @@ const PRO_API_BASE = 'https://live.dodopayments.com';
       evidence.map(function (e) { return '<li>☐ ' + esc(e) + '</li>'; }).join('') + '</ul>' +
       '<h2>Yaad rakho</h2><p>Pehle <b>1930</b> par call, phir bank ko suchna, phir <b>cybercrime.gov.in</b> par complaint. ' +
       'Ye pack sirf kagaz taiyaar karta hai — complaint submit tum khud official site par karoge.</p>');
+  });
+
+  /* ---------- Cyber Samasya Samadhan (FREE, v0.6.0) ----------
+     31 aam cyber samasya: sawal, jawab, hal (steps), todo checklist.
+     Todo tick sirf is phone me (rukocheck_samadhan_todo). Ye hissa
+     kabhi Pro-lock nahi hoga — suraksha sabke liye free hai. */
+  var SAM_CATS = [
+    ['all', 'Sab'],
+    ['upi', '💳 UPI / Payment'],
+    ['otp', '🏦 OTP / KYC / Bank'],
+    ['arrest', '🚔 Digital Arrest / Police'],
+    ['job', '💼 Naukri / Investment / Loan'],
+    ['social', '💬 WhatsApp / Social'],
+    ['phone', '📱 Phone / SIM'],
+    ['shop', '🛒 Shopping / Delivery'],
+    ['paisa', '🆘 Paisa gaya to']
+  ];
+  var SAM_ISSUES = [
+    /* ----- UPI / Payment ----- */
+    { id: 'qr-paisa', cat: 'upi',
+      q: 'QR scan karne se paisa milta hai kya? Koi QR bhej kar bol raha hai scan karo, paisa aa jayega.',
+      a: 'Nahi. QR scan + PIN daalna matlab paisa BHEJNA, paana nahi. Paisa paane ke liye na QR scan lagta hai, na PIN. Jo QR bhej kar "refund / inaam milega" bole, woh fraud hai.',
+      s: ['QR scan mat karo, PIN to bilkul mat daalo.', 'Bhejnewale ko block karo aur chat ka screenshot rakho.', 'Agar PIN daal diya hai aur paisa kat gaya hai to turant 1930 par call karo aur bank ko batao.'],
+      t: ['QR scan nahi kiya / PIN nahi daala', 'Number block kiya', 'Family ko ye baat batayi: paisa paane me PIN nahi lagta'] },
+    { id: 'galat-upi', cat: 'upi',
+      q: 'Galat UPI ID / galat number par paisa bhej diya. Wapas milega kya?',
+      a: 'Guarantee koi nahi de sakta, lekin turant kadam uthane se mauka banta hai. Paisa receiver ke account me ja chuka hota hai — bank use bina receiver ki marzi ya official process ke seedha wapas nahi kaat sakta.',
+      s: ['Usi UPI app me transaction kholo aur "Report / Raise dispute / Help" se shikayat darj karo, Transaction ID (UTR) note karo.', 'Apne bank ko official number (card ke peeche wala) par call karke galat transfer ki suchna do aur reference number lo.', 'Receiver ko politely message karke wapas bhejne ki request karo — dhamki ya gaali se kaam bigadta hai.', 'Agar receiver mana kare ya jawab na de, to cybercrime.gov.in par complaint karo aur bank me likhit shikayat do.'],
+      t: ['Transaction ID (UTR) note kiya', 'UPI app me dispute darj kiya', 'Bank ko call karke reference number liya', 'Receiver ko wapas bhejne ki request bheji'] },
+    { id: 'collect-request', cat: 'upi',
+      q: 'UPI par "collect request" aayi hai, PIN daalne ko bol raha hai. Kya karu?',
+      a: 'Collect request accept karke PIN daalna matlab paisa bhejna. Anjaan collect request hamesha reject karo — chahe woh "refund", "cashback" ya "verification" ke naam par ho.',
+      s: ['Request ko Decline/Reject karo, PIN mat daalo.', 'Bhejnewale ka naam/UPI ID screenshot me rakho, phir block karo.', 'Ghar walo ko batao: paisa paane ke liye kabhi PIN nahi daalte.'],
+      t: ['Collect request reject ki', 'Bhejnewale ko block kiya', 'Screenshot surakshit rakha'] },
+    { id: 'fake-screenshot', cat: 'upi',
+      q: 'Dukaan par customer ne payment ka screenshot dikhaya, lekin paisa account me nahi aaya.',
+      a: 'Screenshot nakli ho sakta hai — fake payment app se bilkul asli jaisa screenshot ban jata hai. Asli saboot sirf tumhare bank/UPI app me paisa dikhna ya soundbox ka bajna hai.',
+      s: ['Saaman dene se pehle apne UPI app/bank me paisa aaya hai ya nahi, khud check karo.', 'Soundbox hai to uski awaaz suno; SMS aaya hai to bank ke official sender se hai ya nahi dekho.', 'Paisa na dikhe to politely bolo: "Bhaiya, paisa abhi aaya nahi dikha, ek baar dobara bhej dijiye ya cash de dijiye."', 'Upar wale Dukaan fake-payment check se verdict bhi le sakte ho.'],
+      t: ['Apne app me paisa check kiya', 'Soundbox / bank SMS se confirm kiya', 'Bina confirm kiye saaman nahi diya'] },
+    { id: 'refund-scam', cat: 'upi',
+      q: 'Refund ke naam par link / QR / OTP maanga ja raha hai. Refund aise milta hai kya?',
+      a: 'Nahi. Asli refund apne aap usi account/card me wapas aata hai jahan se paisa gaya tha. Refund ke liye na link khulta hai, na QR scan hota hai, na OTP/CVV lagta hai.',
+      s: ['Link mat kholo, QR scan mat karo, OTP/CVV mat do.', 'Refund ki sthiti sirf usi app/website me dekho jahan se kharida tha.', 'Shak ho to company ke official number par khud call karo — message me diye number par nahi.'],
+      t: ['Link/QR/OTP nahi diya', 'App ke andar refund status check kiya', 'Number block + report kiya'] },
+    /* ----- OTP / KYC / Bank ----- */
+    { id: 'bank-otp', cat: 'otp',
+      q: 'Bank se call aaya, OTP maang raha hai. De du kya?',
+      a: 'Bilkul nahi. Bank, police, RBI, company — koi bhi asli adhikari OTP, PIN, CVV ya password nahi maangta. OTP dete hi paisa nikal sakta hai, aur bank bhi aise case me paisa wapas karne se mana kar sakta hai.',
+      s: ['Call turant kaat do. Kuch mat batao.', 'Shak hai to card ke peeche likhe official number par khud call karke pucho.', 'Number ko Chakshu (sancharsaathi.gov.in) par report karo taaki woh band ho sake.'],
+      t: ['OTP/PIN nahi diya', 'Call kaat di', 'Number report/block kiya'] },
+    { id: 'kyc-sms', cat: 'otp',
+      q: 'SMS aaya hai: "KYC update karo warna account band ho jayega" aur link diya hai.',
+      a: 'Ye classic fraud hai. Bank KYC ke liye SMS me link bhej kar OTP nahi maangta. Darr aur jaldi dikhana hi jaal hai.',
+      s: ['Link mat kholo. Message ko upar wale checker me paste karke check karo.', 'KYC ki chinta hai to bank ki branch jao ya official app khud kholo — link se nahi.', 'SMS ka screenshot rakho, number Chakshu par report karo.'],
+      t: ['Link nahi khola', 'Checker me message check kiya', 'Bank app/branch se khud confirm kiya'] },
+    { id: 'card-block-call', cat: 'otp',
+      q: 'Call aaya: "Aapka card block ho jayega, card number aur CVV batao."',
+      a: 'Fraud hai. Card number + CVV + OTP milte hi online kharidari ho jati hai. Bank card band karne ki dhamki dekar ye sab kabhi nahi maangta.',
+      s: ['Call kaat do, card ki koi jaankari mat do.', 'Agar kuch bata diya hai to turant bank ke official number par call karke card block karwao.', 'Bank app me card ke online transaction band (off) karke rakho, jab zarurat ho tabhi on karo.'],
+      t: ['Card number/CVV nahi diya', 'Bank app me online transaction setting check ki', 'Number block/report kiya'] },
+    { id: 'anydesk', cat: 'otp',
+      q: 'Kisi ne AnyDesk / screen-sharing app install karwaya aur phone dekh raha tha. Ab kya karu?',
+      a: 'Screen-share app se fraud wala tumhari screen dekh kar OTP aur PIN padh leta hai. Turant app hatao aur bank ko batao — ye sabse urgent wala case hai.',
+      s: ['Call kaato, AnyDesk/screen-share app turant uninstall karo.', 'Bank ke official number par call karke batao ki screen-share hua tha; zarurat ho to account/card kuch samay ke liye freeze karwao.', 'Dusre surakshit phone se bank/UPI/email ke password badlo.', 'Paisa kata hai to 1930 par call karo aur cybercrime.gov.in par complaint karo.'],
+      t: ['Screen-share app uninstall kiya', 'Bank ko suchna di', 'Password badle', '1930 / cybercrime par report kiya (paisa kata ho to)'] },
+    /* ----- Digital Arrest / Police ----- */
+    { id: 'digital-arrest', cat: 'arrest',
+      q: 'Police/CBI bol kar video call aaya, "digital arrest" bol raha hai aur paisa maang raha hai.',
+      a: 'Digital arrest naam ki koi cheez kanoon me hai hi nahi. Asli police video call par arrest nahi karti, paisa transfer nahi karwati, aur "kisi ko mat batao" nahi kehti. Ye sabse bada fraud hai — call kaatna hi hal hai.',
+      s: ['Call turant kaat do. Daro mat, paisa bilkul mat bhejo.', 'Ghar wale ya dost ko turant batao — akele mat raho, yahi unka jaal hai.', 'Number aur screenshot ke saath 1930 / cybercrime.gov.in par report karo.', 'Paisa bhej diya hai to pehle 1930, phir bank — ek minute bhi barbaad mat karo.'],
+      t: ['Call kaat di, paisa nahi bheja', 'Family/dost ko bataya', 'Number report kiya'] },
+    { id: 'parcel-drugs', cat: 'arrest',
+      q: 'Call aaya ki mere parcel me drugs / galat saaman mila hai, paisa do warna case hoga.',
+      a: 'Ye bhi wahi digital-arrest wala jaal hai. Customs/courier/police phone par paisa maang kar case khatm nahi karte. Asli suchna likhit me aati hai, dhamki bhari call par nahi.',
+      s: ['Call kaat do, apni personal jaankari (Aadhaar, account) mat do.', 'Sach me parcel ki chinta hai to courier company ke official number par khud call karo.', 'Number Chakshu par report karo; paisa gaya ho to 1930.'],
+      t: ['Paisa/jaankari nahi di', 'Call kaat di', 'Number report kiya'] },
+    { id: 'court-notice', cat: 'arrest',
+      q: 'WhatsApp par court notice / challan / FIR ki photo aayi hai. Sach hai kya?',
+      a: 'WhatsApp par bheja gaya "notice" aksar nakli hota hai, khaas kar jab saath me paisa bharne ka link/QR ho. Asli challan/notice official website par khud check hota hai.',
+      s: ['Photo ke saath aaya link/QR mat kholo, paisa mat bharo.', 'Challan hai to parivahan.gov.in par khud jaakar check karo; court ka mamla hai to nazdeeki thane/court se confirm karo.', 'Bhejnewale ko block karke report karo.'],
+      t: ['Link/QR se paisa nahi bhara', 'Official website par khud check kiya', 'Number block/report kiya'] },
+    /* ----- Naukri / Investment / Loan ----- */
+    { id: 'job-deposit', cat: 'job',
+      q: 'Work-from-home job ke liye pehle registration/training ke naam par paisa maang rahe hain.',
+      a: 'Asli naukri me company tumhe paisa deti hai, tumse pehle paisa nahi leti. Deposit, registration fee, laptop charge — ye sab fraud ke naam hain.',
+      s: ['Paisa mat bhejo, chahe amount chhota hi kyu na ho.', 'Company ka naam Google par "company name + fraud/review" likh kar check karo.', 'Offer letter me company ka official email/domain hai ya Gmail — ye dekho.', 'Paisa de diya hai to 1930 + cybercrime.gov.in par complaint karo.'],
+      t: ['Deposit nahi bheja', 'Company ki jaanch ki', 'Chat screenshot rakha'] },
+    { id: 'trading-group', cat: 'job',
+      q: 'Telegram/WhatsApp group me trading tips se roz profit ke screenshot dikh rahe hain. Paisa lagau?',
+      a: 'Screenshot nakli hote hain aur shuru me chhota profit dikha kar bada paisa phasaya jata hai. Guaranteed profit ka waada hi fraud ki pehchan hai. SEBI-registered advisor ke bina kisi ko paisa mat do.',
+      s: ['Group ke diye app/link par paisa mat lagao — woh app hi nakli hota hai.', 'Upar wale Return Calculator se waada kiya gaya return check karo, sach dikh jayega.', 'Paisa phas gaya hai to aur paisa "nikalne ke charge" ke naam par bilkul mat do; 1930 par report karo.'],
+      t: ['Group ke app me paisa nahi lagaya', 'Return calculator se check kiya', 'Group chhoda / report kiya'] },
+    { id: 'loan-blackmail', cat: 'job',
+      q: 'Loan app wala photo/contact list se blackmail kar raha hai. Kya karu?',
+      a: 'Paisa dene se blackmail rukta nahi, badhta hai. Ye apradh hai aur iski report hoti hai. Ghabrao mat — kadam uthao, chup rehna hi unki taakat hai.',
+      s: ['Aur paisa bilkul mat do. Chat/call ke screenshot surakshit rakho, kuch delete mat karo.', 'App uninstall karo aur phone settings me uski permissions (contacts, photos) band karo.', '1930 par call karo aur cybercrime.gov.in par complaint karo — blackmail ki report gambhirta se li jati hai.', 'Parivar/dosto ko pehle hi bata do ki aisi call/message aa sakte hain, taaki woh darein nahi.'],
+      t: ['Aur paisa nahi diya', 'Screenshot surakshit rakhe', 'App uninstall + permissions band', '1930 / cybercrime par complaint ki'] },
+    { id: 'paisa-double', cat: 'job',
+      q: 'Scheme hai: paisa double / mahine me 30% return guaranteed. Sach ho sakta hai?',
+      a: 'Nahi. Bank FD me saal ka lagbhag 7% aur share bazaar me lambe samay me lagbhag 12% ke aas-paas return hota hai. Isse zyada "guaranteed" waada matlab fraud — paisa doobna tay hai.',
+      s: ['Upar wale Return Calculator me rakam aur waada daal kar saal ka return dekho.', 'Company RBI Sachet (sachet.rbi.org.in) par registered hai ya nahi, check karo.', 'Paisa laga diya hai to aur mat lagao; 1930 par report karo.'],
+      t: ['Calculator se return check kiya', 'RBI Sachet par company check ki', 'Paisa nahi lagaya / aur nahi lagaya'] },
+    /* ----- WhatsApp / Social ----- */
+    { id: 'dost-paisa', cat: 'social',
+      q: 'Dost/rishtedaar ke naam se message aaya: "Emergency hai, turant paisa bhejo."',
+      a: 'Photo aur naam copy karke nakli account banta hai, aur AI se awaaz bhi nakli ban sakti hai. Paisa bhejne se pehle asli insaan se dusre raaste se confirm karna hi hal hai.',
+      s: ['Usi chat par bharosa mat karo — dost ke purane number par khud call karo.', 'Family code word tay hai to woh pucho; nahi hai to aaj hi tay karo (upar code word section hai).', 'Confirm hue bina ek rupya mat bhejo, chahe kitni bhi jaldi machayi jaye.'],
+      t: ['Purane number par call karke confirm kiya', 'Code word pucha / tay kiya', 'Bina confirm paisa nahi bheja'] },
+    { id: 'whatsapp-hijack', cat: 'social',
+      q: 'Koi WhatsApp par 6-digit code maang raha hai / mera WhatsApp kisi aur ke paas chala gaya.',
+      a: 'Woh 6-digit code tumhare WhatsApp ki chaabi hai — dete hi account uska ho jata hai, phir woh tumhare naam se sabse paisa maangta hai. Code kisi ko mat do, dost ko bhi nahi.',
+      s: ['Code mat do. Maangnewala dost ke naam par ho tab bhi nahi.', 'Account chala gaya hai to WhatsApp dobara install karke apne number se login karo — naya code aate hi purana session band ho jata hai.', 'Settings → Account → Two-step verification me PIN lagao, aur Linked Devices me anjaan device hatao.', 'Contacts ko bata do ki tumhare naam se paisa maanga jaye to pehle call karke confirm karein.'],
+      t: ['6-digit code nahi diya', 'Two-step PIN lagaya', 'Linked Devices check kiye'] },
+    { id: 'fake-customer-care', cat: 'social',
+      q: 'Google par customer care number mila, call kiya to woh OTP/app install bol raha hai.',
+      a: 'Google par dikhne wale bahut se "customer care" number fraud walo ke hote hain. Asli company OTP nahi maangti aur screen-share app install nahi karwati.',
+      s: ['Call kaat do. Number sirf company ki official website/app se lo — search result se nahi.', 'Bank ka number hamesha card ke peeche wala use karo.', 'Upar "Official raaste" section me asli number/website diye hain, wahi use karo.'],
+      t: ['Call kaat di', 'Official website/app se number liya', 'OTP/app install nahi kiya'] },
+    { id: 'social-hack', cat: 'social',
+      q: 'Mera Instagram/Facebook hack ho gaya hai. Wapas kaise milega?',
+      a: 'Account wapas mil sakta hai agar email/mobile tumhare paas hai. Der karne se hack wala email badal deta hai, isliye turant kadam uthao.',
+      s: ['Login page par "Forgot password" se apne email/mobile par reset link mangao.', 'Email bhi hack hai to pehle email ka password badlo aur 2-step verification lagao.', 'Account milte hi password badlo, two-factor authentication on karo, aur "logged-in devices" me anjaan session band karo.', 'Dosto ko bata do ki tumhare account se paisa/link aaye to woh tum nahi ho.'],
+      t: ['Password reset kiya', 'Two-factor authentication on kiya', 'Anjaan devices logout kiye', 'Dosto ko suchna di'] },
+    /* ----- Phone / SIM ----- */
+    { id: 'call-forwarding', cat: 'phone',
+      q: 'Kisi ne *21* ya koi code dial karwaya. Kya hua hoga?',
+      a: 'Aise code se tumhari calls (aur OTP wali calls) fraud wale ke number par forward ho sakti hain. Turant forwarding band karo.',
+      s: ['Phone me ##002# dial karke saari call forwarding band karo.', 'Upar wale Hijack check se apni sthiti confirm karo.', 'Bank/UPI password badlo aur kuch din account par nazar rakho.', 'Number Chakshu par report karo.'],
+      t: ['##002# dial karke forwarding band ki', 'Hijack check kiya', 'Password badle'] },
+    { id: 'sim-band', cat: 'phone',
+      q: 'Call/SMS aaya: "SIM band ho jayega, KYC ke liye link kholo / code batao."',
+      a: 'SIM band ki dhamki dekar link khulwana ya code lena fraud hai. Telecom company aise link se KYC nahi karti.',
+      s: ['Link mat kholo, koi code mat batao.', 'Chinta hai to apne operator ke official number/app se khud check karo.', 'sancharsaathi.gov.in par apne naam ke SIM bhi check kar lo — anjaan SIM dikhe to report karo.'],
+      t: ['Link/code nahi diya', 'Operator app se khud check kiya', 'Naam par SIM check kiye'] },
+    { id: 'unknown-apk', cat: 'phone',
+      q: 'WhatsApp/SMS se APK file aayi, install kar li. Ab kya karu?',
+      a: 'Anjaan APK matlab phone me chor ko ghusana — woh SMS/OTP padh sakta hai aur paisa nikal sakta hai. Turant hatao aur bank ko batao.',
+      s: ['Woh app turant uninstall karo; Settings → Apps me anjaan app aur Accessibility permission check karo.', 'Bank ke official number par call karke suchna do; paisa kata ho to 1930.', 'Bank/UPI/email password dusre surakshit device se badlo.', 'Banking usi phone se karte ho aur shak zyada hai to data backup lekar factory reset sabse surakshit hai.'],
+      t: ['APK app uninstall kiya', 'Accessibility permission check ki', 'Bank ko suchna di / password badle'] },
+    { id: 'virus-popup', cat: 'phone',
+      q: 'Phone par "Virus mil gaya! Turant ye app download karo / call karo" wala popup aata hai.',
+      a: 'Ye nakli darr hai. Browser popup se phone scan nahi hota, aur woh app/call hi asal fraud hai. Asli suraksha ke liye koi alag "antivirus" kharidne ki zarurat nahi padti aise popup se.',
+      s: ['Popup band karo, us par diye number par call mat karo, app mat lagao.', 'Browser ki history/site data saaf karo, popup band ho jayega.', 'Play Store ke bahar se koi app install mat karo.'],
+      t: ['Popup wala app/call nahi kiya', 'Browser data saaf kiya', 'Anjaan app check kiye'] },
+    /* ----- Shopping / Delivery ----- */
+    { id: 'cod-parcel', cat: 'shop',
+      q: 'COD parcel aaya hai jo maine order hi nahi kiya. Paisa de du?',
+      a: 'Nahi. Bina order ka COD parcel ek aam fraud hai — paisa dekar khaali/sasta saaman milta hai aur refund ka koi raasta nahi hota.',
+      s: ['Parcel lene se mana kar do, delivery wale ko politely wapas bhej do.', 'Ghar walo ko batao: bina confirm kiye COD ka paisa na dein.', 'Baar-baar aaye to courier company ke official number par shikayat karo.'],
+      t: ['Parcel refuse kiya', 'Paisa nahi diya', 'Family ko bataya'] },
+    { id: 'delivery-charge-link', cat: 'shop',
+      q: 'Delivery ke liye chhota sa charge bharne ka link aaya hai (₹5 / ₹25).',
+      a: 'Chhoti rakam ka link sabse khatarnak hota hai — link khulte hi card/UPI ki jaankari chori hokar bada paisa nikalta hai. Courier company aise link se charge nahi leti.',
+      s: ['Link mat kholo, card/UPI jaankari mat bharo.', 'Parcel ki sthiti sirf usi app/website me dekho jahan se order kiya tha.', 'Message ko checker me daal kar check karo, phir number report karo.'],
+      t: ['Link nahi khola', 'App me order status check kiya', 'Number report/block kiya'] },
+    { id: 'sasta-iphone', cat: 'shop',
+      q: 'Instagram/WhatsApp par bahut sasta iPhone/phone ka ad hai, pehle paisa maang raha hai.',
+      a: 'Bazaar se aadhi keemat + pehle paisa = fraud. Paisa jaate hi seller gayab ho jata hai, aur social media ad par koi suraksha nahi milti.',
+      s: ['Pehle paisa bilkul mat bhejo. COD bhi ho to parcel khol kar check karne ki shart rakho.', 'Seller ki profile kitni purani hai, asli reviews hain ya nahi — ye dekho.', 'Badi kharid sirf bharosemand website/dukaan se karo jahan bill aur return mile.'],
+      t: ['Advance paisa nahi bheja', 'Seller ki jaanch ki', 'Ad report kiya'] },
+    /* ----- Paisa gaya to ----- */
+    { id: 'pehla-ghanta', cat: 'paisa',
+      q: 'Paisa chala gaya hai. Pehle 1 ghante me kya-kya karu?',
+      a: 'Pehla ghanta sabse keemti hai — jitni jaldi report, paisa rukne ka mauka utna zyada. Ghabrahat me samay barbaad mat karo, ye kram apnao. Wapas milne ki guarantee koi nahi de sakta, lekin der karne se mauka khatm ho jata hai.',
+      s: ['Turant 1930 par call karo — rakam, samay, kisko gaya (UPI/account), Transaction ID batao.', 'Phir bank ke official number (card ke peeche) par call karke transaction freeze/dispute ki suchna do, reference number lo.', 'Screenshot, chat, call log — sab surakshit rakho, kuch delete mat karo.', 'cybercrime.gov.in par online complaint darj karo aur complaint number note karo.'],
+      t: ['1930 par call kiya', 'Bank ko suchna + reference number liya', 'Saboot (screenshot/chat) surakshit rakhe', 'cybercrime.gov.in par complaint ki'] },
+    { id: '1930-vs-chakshu', cat: 'paisa',
+      q: '1930 aur Chakshu me kya farq hai? Kahan report karu?',
+      a: 'Paisa gaya hai to 1930 (turant call) + cybercrime.gov.in (complaint). Paisa nahi gaya, sirf fraud call/message aaya hai to Chakshu (sancharsaathi.gov.in) par number report karo — woh number band ho sakta hai aur dusre bach sakte hain.',
+      s: ['Paisa gaya → pehle 1930 call, phir bank, phir cybercrime.gov.in complaint.', 'Paisa nahi gaya → Chakshu par number/link report karo.', 'Dono hi haal me screenshot aur number surakshit rakho.'],
+      t: ['Sahi jagah report kiya', 'Screenshot/number rakha', 'Family ko farq samjhaya'] },
+    { id: 'bank-dispute', cat: 'paisa',
+      q: 'Bank paisa wapas karne se mana kar raha hai. Aage kya raasta hai?',
+      a: 'Bank ka mana karna aakhri baat nahi hai. Likhit shikayat aur uske baad RBI Banking Ombudsman ka raasta hai — khaas kar jab tumne OTP/PIN share nahi kiya tha aur turant suchna di thi.',
+      s: ['Bank me likhit/email shikayat do aur acknowledgment/reference number lo.', '30 din me hal na mile ya jawab se santusht na ho to RBI Ombudsman (cms.rbi.org.in) par online shikayat karo.', 'Saare kagaz rakho: 1930 call ka samay, bank reference, complaint number, statement.', 'Sach ye bhi hai: OTP/PIN khud share kiya ho to paisa milna mushkil ho jata hai — phir bhi shikayat ka haq hai, koshish zaroor karo.'],
+      t: ['Bank me likhit shikayat + reference liya', 'Saare kagaz ek jagah rakhe', '30 din baad RBI Ombudsman ka raasta note kiya'] },
+    { id: 'complaint-draft', cat: 'paisa',
+      q: 'Complaint likhni hai, kya-kya likhu? Samajh nahi aa raha.',
+      a: 'Complaint me 5 cheezein saaf honi chahiye: kab hua, kitna paisa gaya, kisko gaya, Transaction ID, aur kya hua tha. Neeche Emergency section me draft banane ka tool hai — bharte hi taiyaar draft mil jayega.',
+      s: ['Neeche Emergency section me jaakar jaankari bharo aur draft banao.', 'Draft ko cybercrime.gov.in ki complaint me use karo; submit tum khud official site par karoge.', 'Complaint number aur 1930/bank reference ek jagah note karke rakho.'],
+      t: ['Draft banaya', 'cybercrime.gov.in par complaint submit ki', 'Complaint number note kiya'] }
+  ];
+  var samTodo = load('samadhan_todo', {});
+  var samCat = 'all';
+  var samOpen = {};
+  function samCatLabel(key) {
+    for (var i = 0; i < SAM_CATS.length; i++) if (SAM_CATS[i][0] === key) return SAM_CATS[i][1];
+    return key;
+  }
+  function samDoneCount(issue) {
+    var done = samTodo[issue.id] || [];
+    return done.filter(function (n) { return n >= 0 && n < issue.t.length; }).length;
+  }
+  function samProgress() {
+    var total = 0, done = 0;
+    SAM_ISSUES.forEach(function (it) { total += it.t.length; done += samDoneCount(it); });
+    var bar = $('samProgressBar'), txt = $('samProgressText');
+    if (bar) bar.style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
+    if (txt) txt.textContent = '✅ ' + done + '/' + total + ' todo pure' +
+      (done === total && total ? ' — poori list complete, shabash! Family ko bhi karwao.' :
+       done ? ' — badhiya, aise hi ek-ek karke pure karo.' :
+       ' — koi samasya kholo aur uski todo list tick karte jao.');
+  }
+  function renderSamChips() {
+    $('samChips').innerHTML = SAM_CATS.map(function (c) {
+      var n = c[0] === 'all' ? SAM_ISSUES.length :
+        SAM_ISSUES.filter(function (it) { return it.cat === c[0]; }).length;
+      return '<button type="button" class="mode-chip' + (samCat === c[0] ? ' selected' : '') +
+        '" data-samcat="' + c[0] + '" role="tab" aria-selected="' + (samCat === c[0]) + '">' +
+        esc(c[1]) + ' <small>(' + n + ')</small></button>';
+    }).join('');
+  }
+  function renderSamadhan() {
+    var q = ($('samSearch').value || '').trim().toLowerCase();
+    var list = SAM_ISSUES.filter(function (it) {
+      if (samCat !== 'all' && it.cat !== samCat) return false;
+      if (!q) return true;
+      var hay = (it.q + ' ' + it.a + ' ' + samCatLabel(it.cat) + ' ' +
+        it.s.join(' ') + ' ' + it.t.join(' ')).toLowerCase();
+      return q.split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+    });
+    $('samList').innerHTML = list.map(function (it) {
+      var done = samDoneCount(it);
+      var open = !!samOpen[it.id];
+      var steps = it.s.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('');
+      var todos = it.t.map(function (td, i) {
+        var checked = (samTodo[it.id] || []).indexOf(i) !== -1;
+        return '<label class="checkline compact sam-todo' + (checked ? ' done' : '') + '">' +
+          '<input type="checkbox" data-samtodo="' + it.id + ':' + i + '"' + (checked ? ' checked' : '') + '> ' +
+          '<span>' + esc(td) + '</span></label>';
+      }).join('');
+      return '<article class="sam-item' + (open ? ' open' : '') + '">' +
+        '<button type="button" class="sam-head" data-samhead="' + it.id + '" aria-expanded="' + open + '">' +
+          '<span class="sam-q"><small class="sam-cat">' + esc(samCatLabel(it.cat)) + '</small>' + esc(it.q) + '</span>' +
+          '<span class="sam-meta"><span class="sam-count' + (done === it.t.length ? ' full' : '') + '">' +
+            done + '/' + it.t.length + ' todo</span>' +
+          '<span class="sam-chev" aria-hidden="true">▾</span></span>' +
+        '</button>' +
+        '<div class="sam-panel"' + (open ? '' : ' hidden') + '>' +
+          '<p class="sam-a"><strong>Jawab:</strong> ' + esc(it.a) + '</p>' +
+          '<h4 class="sam-h">Hal — step by step</h4>' +
+          '<ol class="action-list sam-steps">' + steps + '</ol>' +
+          '<h4 class="sam-h">Todo — tick karte jao</h4>' +
+          '<div class="sam-todos">' + todos + '</div>' +
+          '<button type="button" class="btn small sam-share" data-samshare="' + it.id + '">📤 Ye hal family ko bhejo</button>' +
+        '</div></article>';
+    }).join('');
+    $('samEmpty').hidden = list.length > 0;
+    renderSamChips();
+    samProgress();
+  }
+  renderSamadhan();
+  $('samSearch').addEventListener('input', renderSamadhan);
+  $('samChips').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-samcat]');
+    if (!btn) return;
+    samCat = btn.getAttribute('data-samcat');
+    renderSamadhan();
+  });
+  $('samList').addEventListener('click', function (ev) {
+    var head = ev.target.closest('button[data-samhead]');
+    if (head) {
+      var id = head.getAttribute('data-samhead');
+      samOpen[id] = !samOpen[id];
+      renderSamadhan();
+      return;
+    }
+    var share = ev.target.closest('button[data-samshare]');
+    if (share) {
+      var it = SAM_ISSUES.filter(function (x) { return x.id === share.getAttribute('data-samshare'); })[0];
+      if (!it) return;
+      shareText('🛡️ Cyber Samasya Samadhan (RukoCheck India)\n\nSawal: ' + it.q +
+        '\n\nJawab: ' + it.a + '\n\nHal:\n' +
+        it.s.map(function (st, i) { return (i + 1) + '. ' + st; }).join('\n') +
+        '\n\nRuko. Check karo. Phir pay karo.\nhttps://itspsr.github.io/rukocheck-india/#samadhan');
+    }
+  });
+  $('samList').addEventListener('change', function (ev) {
+    var box = ev.target.closest('input[data-samtodo]');
+    if (!box) return;
+    var parts = box.getAttribute('data-samtodo').split(':');
+    var id = parts[0], idx = parseInt(parts[1], 10);
+    var done = samTodo[id] || [];
+    if (box.checked) { if (done.indexOf(idx) === -1) done.push(idx); }
+    else done = done.filter(function (n) { return n !== idx; });
+    samTodo[id] = done;
+    store('samadhan_todo', samTodo);
+    renderSamadhan();
   });
 
   renderProGates();

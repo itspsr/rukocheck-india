@@ -1,4 +1,4 @@
-/* RukoCheck India v0.5.0 — Pro ₹99/month + eye-soothing indigo/navy palette, parents-simple UX.
+/* RukoCheck India v0.6.0 — Pro ₹99/month + eye-soothing indigo/navy palette, parents-simple UX.
    System fonts, no frameworks. Light + dark + senior modes. */
 :root{
   --brand:#4b4bc4; --brand-2:#5b5bd6; --brand-light:#e9eafd;
@@ -673,4 +673,45 @@ body.senior .price-list{font-size:1.02rem}
   #printArea .print-meta{color:#555;font-size:12px}
   #printArea table{width:100%;border-collapse:collapse;font-size:12.5px}
   #printArea td,#printArea th{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}
+}
+
+/* ---------- v0.6.0 Cyber Samasya Samadhan (free) ---------- */
+.sam-progress{margin:4px 0 14px}
+.sam-progress .status{margin-top:2px;font-weight:700}
+#samSearch{width:100%;font:inherit;padding:14px 16px;border-radius:14px;
+  border:1.5px solid var(--border);background:var(--input-bg);color:var(--ink);margin-bottom:12px}
+.sam-chips{margin-bottom:16px}
+.sam-chips .mode-chip small{opacity:.75;font-weight:700}
+.sam-list{display:grid;gap:12px}
+.sam-item{border:1.5px solid var(--border);border-radius:16px;background:var(--input-bg);overflow:hidden}
+.sam-item.open{border-color:var(--brand-2);box-shadow:var(--shadow)}
+.sam-head{width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  font:inherit;text-align:left;cursor:pointer;background:none;border:none;color:var(--ink);
+  padding:16px 18px;min-height:56px}
+.sam-q{font-weight:750;font-size:1.02rem;line-height:1.4}
+.sam-cat{display:block;text-transform:uppercase;letter-spacing:.09em;font-size:.68rem;
+  font-weight:850;color:var(--brand-2);margin-bottom:4px}
+body.dark .sam-cat{color:#a5b4fc}
+.sam-meta{display:flex;align-items:center;gap:8px;flex:none;margin-top:2px}
+.sam-count{font-size:.78rem;font-weight:850;padding:4px 10px;border-radius:999px;
+  background:var(--chip-bg);color:var(--muted);white-space:nowrap}
+.sam-count.full{background:var(--ok-bg);color:var(--ok)}
+.sam-chev{font-size:1.15rem;color:var(--muted);transition:transform .2s}
+.sam-item.open .sam-chev{transform:rotate(180deg)}
+.sam-panel{padding:2px 18px 18px;border-top:1px dashed var(--border)}
+.sam-a{margin-top:14px;background:var(--brand-light);border-radius:12px;padding:13px 15px}
+.sam-h{margin:16px 0 8px;font-size:.95rem;text-transform:uppercase;letter-spacing:.07em;color:var(--brand-2)}
+body.dark .sam-h{color:#a5b4fc}
+.sam-steps{margin-top:4px}
+.sam-todos{display:grid;gap:9px}
+.sam-todo.done span{color:var(--muted);text-decoration:line-through}
+.sam-share{margin-top:14px}
+.sam-note{margin-top:16px}
+body.senior .sam-head{min-height:68px}
+body.senior .sam-q{font-size:1.14rem}
+body.senior #samSearch{padding:18px}
+@media print{
+  .sam-panel[hidden]{display:block}
+  .sam-chev,.sam-share,#samSearch,.sam-chips{display:none}
+  .sam-item{break-inside:avoid}
 }

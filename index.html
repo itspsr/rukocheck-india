@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#141a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=0.5.0">
+<link rel="stylesheet" href="styles.css?v=0.6.0">
 <style>svg{width:24px;height:24px;flex:none}</style>
 <script>try{var t=localStorage.getItem('rukocheck_theme');if(t?JSON.parse(t)==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-pre');}catch(e){}</script>
 </head>
@@ -116,6 +116,7 @@
       <a href="#familyScore" data-i18n="navFamily">Family score</a>
       <a href="#hijack" data-i18n="navHijack">Hijack check</a>
       <a href="#health" data-i18n="navHealth">Health check</a>
+      <a href="#samadhan" data-i18n="navSamadhan">Samadhan</a>
       <a href="#pricing" class="quick-nav-pro" data-i18n="navPro">★ Pro ₹99</a>
       <a href="#emergency" class="quick-nav-danger" data-i18n="navEmergency">Emergency</a>
     </nav>
@@ -661,6 +662,29 @@
     <p class="status" id="alertEmpty" hidden>Is shabd se koi alert nahi mila. Dusra shabd try karo.</p>
   </section>
 
+  <!-- ============ CYBER SAMASYA SAMADHAN (FREE) ============ -->
+  <section class="card reveal" id="samadhan">
+    <p class="eyebrow" data-i18n="eyebrowSamadhan">Cyber samasya samadhan — bilkul free</p>
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>
+      </span>
+      <div>
+        <h2 data-i18n="samadhanTitle">Cyber Samasya Samadhan — Sawal, Jawab, Hal aur Todo</h2>
+        <p class="hint">31 aam cyber samasyaein, simple Hindi me: sawal, seedha jawab, step-by-step hal aur tick karne wali todo list. Ye hissa <strong>hamesha free</strong> hai — suraksha kabhi lock nahi hoti. Todo tick sirf tumhare phone me save hota hai.</p>
+      </div>
+    </div>
+    <div class="sam-progress">
+      <div class="progress"><div id="samProgressBar"></div></div>
+      <p class="status" id="samProgressText" aria-live="polite"></p>
+    </div>
+    <input id="samSearch" type="search" placeholder="Apni samasya dhundho… jaise QR, OTP, police, loan, WhatsApp" aria-label="Cyber samasya dhundho">
+    <div class="mode-chips sam-chips" id="samChips" role="tablist" aria-label="Samasya ki category"></div>
+    <div class="sam-list" id="samList"></div>
+    <p class="status" id="samEmpty" hidden>Is shabd se koi samasya nahi mili. Dusra shabd try karo, ya upar "Sab" chip dabao.</p>
+    <p class="hint sam-note">Sach ye hai: paisa wapas milne ki guarantee koi nahi de sakta — hum bhi nahi. Lekin turant sahi kadam (1930 + bank ko suchna) se paisa rukne ka mauka sabse zyada hota hai. Sirf official raaste use karo: <strong>1930</strong>, <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>, aur bank ka woh number jo tumhare card ke peeche likha hai.</p>
+  </section>
+
   <!-- ============ MERI REPORT LIST ============ -->
   <section class="card reveal" id="reportList">
     <p class="eyebrow" data-i18n="eyebrowReport">Meri report list</p>
@@ -714,6 +738,7 @@
           <li>✅ Screenshot + QR check (bina pay kiye)</li>
           <li>✅ Call script checker + link unmasker</li>
           <li>✅ Practice quiz, roz ka alert, 16 alert library</li>
+          <li>✅ Cyber Samasya Samadhan — 31 sawal-jawab-hal-todo</li>
           <li>✅ Dukaan fake-payment check</li>
           <li>✅ Health check, code word, family score</li>
           <li>✅ Emergency 1930 + complaint draft</li>
@@ -863,7 +888,7 @@
 <footer>
   <div class="footer-grid">
     <div class="footer-col footer-brand-col">
-      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.5.0</span></p>
+      <p class="footer-brand">🛡️ RukoCheck India <span class="footer-version">v0.6.0</span></p>
       <p>Ruko. Check karo. Phir pay karo.<br>Free hai, core checker hamesha free rahega.</p>
       <p class="footer-made">Made in India, har ghar ki suraksha ke liye 🇮🇳</p>
     </div>
@@ -913,7 +938,7 @@
   <span>Paisa gaya? <strong>1930</strong> call karo</span>
 </a>
 
-<script src="engine.js?v=0.5.0"></script>
-<script src="app.js?v=0.5.0"></script>
+<script src="engine.js?v=0.6.0"></script>
+<script src="app.js?v=0.6.0"></script>
 </body>
 </html>
